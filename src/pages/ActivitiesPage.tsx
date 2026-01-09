@@ -15,8 +15,8 @@ import { cn } from '@/lib/utils';
 import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
-import interactionPlugin, { EventResizeDoneArg } from '@fullcalendar/interaction';
-import { EventDropArg, EventClickArg } from '@fullcalendar/index';
+import interactionPlugin, { EventResizeDoneArg, EventDropArg } from '@fullcalendar/interaction';
+import { EventClickArg } from '@fullcalendar/core';
 export function ActivitiesPage() {
   const [isOpen, setIsOpen] = useState(false);
   const [viewMode, setViewMode] = useState<'calendar' | 'list'>('calendar');
@@ -26,7 +26,7 @@ export function ActivitiesPage() {
     queryFn: () => api<{ items: Activity[] }>('/api/activities'),
   });
   const updateMutation = useMutation({
-    mutationFn: ({ id, updates }: { id: string; updates: Partial<Activity> }) => 
+    mutationFn: ({ id, updates }: { id: string; updates: Partial<Activity> }) =>
       api(`/api/activities/${id}`, {
         method: 'PATCH',
         body: JSON.stringify(updates)
@@ -53,9 +53,9 @@ export function ActivitiesPage() {
     title: a.title,
     start: a.dueDate,
     allDay: a.type === 'task',
-    backgroundColor: a.completed ? '#94a3b8' : 
-      a.type === 'call' ? '#22c55e' : 
-      a.type === 'meeting' ? '#3b82f6' : 
+    backgroundColor: a.completed ? '#94a3b8' :
+      a.type === 'call' ? '#22c55e' :
+      a.type === 'meeting' ? '#3b82f6' :
       a.type === 'email' ? '#f59e0b' : '#8b5cf6',
     borderColor: 'transparent',
     extendedProps: { ...a }
@@ -76,7 +76,6 @@ export function ActivitiesPage() {
     }
   }, [updateMutation]);
   const handleEventClick = useCallback((info: EventClickArg) => {
-    // Logic for opening edit could go here, for now just show title
     toast.info(`Task: ${info.event.title}`);
   }, []);
   const getTypeIcon = (type: string) => {
@@ -97,17 +96,17 @@ export function ActivitiesPage() {
           </div>
           <div className="flex items-center gap-3">
             <div className="flex items-center bg-muted p-1 rounded-lg border">
-              <Button 
-                variant={viewMode === 'calendar' ? 'secondary' : 'ghost'} 
-                size="sm" 
+              <Button
+                variant={viewMode === 'calendar' ? 'secondary' : 'ghost'}
+                size="sm"
                 className="h-8 px-3"
                 onClick={() => setViewMode('calendar')}
               >
                 <CalendarDays className="h-4 w-4 mr-2" /> Calendar
               </Button>
-              <Button 
-                variant={viewMode === 'list' ? 'secondary' : 'ghost'} 
-                size="sm" 
+              <Button
+                variant={viewMode === 'list' ? 'secondary' : 'ghost'}
+                size="sm"
                 className="h-8 px-3"
                 onClick={() => setViewMode('list')}
               >

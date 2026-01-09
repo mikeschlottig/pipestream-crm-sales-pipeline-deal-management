@@ -17,6 +17,9 @@ import { ActivitiesPage } from '@/pages/ActivitiesPage';
 import { InsightsPage } from '@/pages/InsightsPage';
 import { MailPage } from '@/pages/MailPage';
 import { SettingsPage } from '@/pages/SettingsPage';
+import { ReportsPage } from '@/pages/ReportsPage';
+import { WorkflowsPage } from '@/pages/WorkflowsPage';
+import { IntegrationsPage } from '@/pages/IntegrationsPage';
 const queryClient = new QueryClient();
 const router = createBrowserRouter([
   {
@@ -47,6 +50,21 @@ const router = createBrowserRouter([
   {
     path: "/settings",
     element: <SettingsPage />,
+    errorElement: <RouteErrorBoundary />,
+  },
+  {
+    path: "/reports",
+    element: <ReportsPage />,
+    errorElement: <RouteErrorBoundary />,
+  },
+  {
+    path: "/workflows",
+    element: <WorkflowsPage />,
+    errorElement: <RouteErrorBoundary />,
+  },
+  {
+    path: "/integrations",
+    element: <IntegrationsPage />,
     errorElement: <RouteErrorBoundary />,
   },
 ]);

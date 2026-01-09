@@ -1,36 +1,17 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api-client';
 import type { IntegrationLink } from '@shared/types';
-import { Slack, Calendar, Cloud, Database, ExternalLink, Globe, ShieldCheck, Loader2 } from 'lucide-react';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { toast } from 'sonner';
+import { Slack, Calendar, Cloud, Database, ExternalLink, Globe, ShieldCheck } from 'lucide-react';
 export function IntegrationsPage() {
-  const queryClient = useQueryClient();
-  const [configOpen, setConfigOpen] = useState(false);
-  const [activeProvider, setActiveProvider] = useState<any>(null);
-  const [configValue, setConfigValue] = useState("");
   const { data: intData, isLoading } = useQuery({
     queryKey: ['integrations'],
     queryFn: () => api<{ items: IntegrationLink[] }>('/api/integrations'),
-  });
-  const mutation = useMutation({
-    mutationFn: (data: any) => api('/api/integrations', { method: 'POST', body: JSON.stringify(data) }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['integrations'] });
-      setConfigOpen(false);
-      setConfigValue("");
-      toast.success("Integration updated");
-    },
-    onError: () => {
-      toast.error("Failed to update integration");
-    }
   });
   const integrations = intData?.items ?? [];
   const providers = [
@@ -40,16 +21,6 @@ export function IntegrationsPage() {
     { id: 'salesforce', name: 'Salesforce', description: 'Bi-directional enterprise data synchronization.', icon: Database, color: 'text-sky-600' },
     { id: 'zapier', name: 'Zapier', description: 'Connect PipeStream to 5000+ other applications.', icon: ExternalLink, color: 'text-orange-600' },
   ];
-  const handleSaveConfig = () => {
-    if (!activeProvider) return;
-    mutation.mutate({
-      provider: activeProvider.id,
-      status: 'CONNECTED',
-      config: { 
-        [activeProvider.id === 'slack' ? 'webhook' : 'apiKey']: configValue 
-      }
-    });
-  };
   return (
     <AppLayout container className="bg-slate-50 dark:bg-slate-950">
       <div className="max-w-7xl mx-auto space-y-10">
@@ -83,17 +54,7 @@ export function IntegrationsPage() {
                     <Switch checked={isConnected} />
                     <span className="text-xs font-medium text-muted-foreground">Enabled</span>
                   </div>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="text-primary hover:text-primary hover:bg-primary/5"
-                    onClick={() => {
-                      setActiveProvider(provider);
-                      setConfigOpen(true);
-                      const current = integrations.find(i => i.provider === provider.id);
-                      setConfigValue(current?.config?.webhook || current?.config?.apiKey || "");
-                    }}
-                  >
+                  <Button variant="ghost" size="sm" className="text-primary hover:text-primary hover:bg-primary/5">
                     Configure
                   </Button>
                 </CardFooter>
@@ -107,7 +68,7 @@ export function IntegrationsPage() {
               <ShieldCheck className="h-7 w-7 text-primary" />
             </div>
             <div>
-              <h3 className="text-xl font-bold text-foreground">Developer API</h3>
+              <h3 className="text-xl font-bold">Developer API</h3>
               <p className="text-muted-foreground">Build custom internal integrations using our REST API.</p>
             </div>
           </div>
@@ -116,37 +77,6 @@ export function IntegrationsPage() {
           </Button>
         </section>
       </div>
-      <Dialog open={configOpen} onOpenChange={setConfigOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Configure {activeProvider?.name}</DialogTitle>
-            <DialogDescription>
-              Provide the necessary credentials to link PipeStream with {activeProvider?.name}.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-foreground">
-                {activeProvider?.id === 'slack' ? 'Webhook URL' : 'API Key / Client ID'}
-              </label>
-              <Input 
-                placeholder={activeProvider?.id === 'slack' ? "https://hooks.slack.com/services/..." : "Enter your key..."} 
-                value={configValue}
-                onChange={(e) => setConfigValue(e.target.value)}
-              />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button
-              onClick={handleSaveConfig}
-              disabled={mutation.isPending}
-            >
-              {mutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-              Save Configuration
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </AppLayout>
   );
 }

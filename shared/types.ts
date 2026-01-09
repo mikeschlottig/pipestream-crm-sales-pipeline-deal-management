@@ -63,3 +63,35 @@ export interface UserSettings {
   id: string; // userId
   connectedEmails: string[];
 }
+// Enterprise Module Types
+export type WorkflowTriggerType = 'STAGE_CHANGE' | 'DEAL_CREATED' | 'CONTACT_ADDED';
+export type WorkflowActionType = 'SEND_EMAIL' | 'CREATE_TASK' | 'SLACK_NOTIFY';
+export interface WorkflowAction {
+  type: WorkflowActionType;
+  params: Record<string, string>;
+}
+export interface WorkflowRule {
+  id: string;
+  name: string;
+  trigger: WorkflowTriggerType;
+  conditions?: Record<string, string>;
+  actions: WorkflowAction[];
+  active: boolean;
+  createdAt: number;
+}
+export type IntegrationStatus = 'CONNECTED' | 'DISCONNECTED' | 'ERROR';
+export interface IntegrationLink {
+  id: string;
+  provider: 'slack' | 'google-calendar' | 'hubspot' | 'salesforce';
+  status: IntegrationStatus;
+  config: Record<string, string>;
+  lastSyncedAt?: number;
+}
+export interface ReportSnapshot {
+  id: string;
+  timestamp: number;
+  totalValue: number;
+  dealCount: number;
+  winRate: number;
+  stageDistribution: Record<string, number>;
+}

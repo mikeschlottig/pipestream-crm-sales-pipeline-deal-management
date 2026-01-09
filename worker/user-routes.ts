@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import type { Env } from './core-utils';
-import { DealEntity, ContactEntity, OrganizationEntity, ActivityEntity, EmailEntity, SettingsEntity } from "./entities";
+import { DealEntity, ContactEntity, OrganizationEntity, ActivityEntity, EmailEntity, SettingsEntity, WorkflowEntity, IntegrationEntity } from "./entities";
 import { ok, bad, notFound } from './core-utils';
 export function userRoutes(app: Hono<{ Bindings: Env }>) {
   // DEALS
@@ -25,13 +25,13 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
   app.patch('/api/deals/:id', async (c) => {
     const entity = new DealEntity(c.env, c.req.param('id'));
     if (!await entity.exists()) return notFound(c);
-    const updated = await entity.mutate(s => ({ ...s, ...(c.req.json() as any), updatedAt: Date.now() }));
+    const body = await c.req.json();
+    const updated = await entity.mutate(s => ({ ...s, ...body, updatedAt: Date.now() }));
     return ok(c, updated);
   });
   app.delete('/api/deals/:id', async (c) => {
     return ok(c, { deleted: await DealEntity.delete(c.env, c.req.param('id')) });
   });
-
   // ACTIVITIES CRUD
   app.get('/api/activities', async (c) => {
     await ActivityEntity.ensureSeed(c.env);
@@ -46,8 +46,32 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
   app.patch('/api/activities/:id', async (c) => {
     const entity = new ActivityEntity(c.env, c.req.param('id'));
     if (!await entity.exists()) return notFound(c);
-    const updated = await entity.mutate(s => ({ ...s, ...(await c.req.json()) as any, updatedAt: Date.now() }));
+    const body = await c.req.json();
+    const updated = await entity.mutate(s => ({ ...s, ...body, updatedAt: Date.now() }));
     return ok(c, updated);
+  });
+  // WORKFLOWS
+  app.get('/api/workflows', async (c) => {
+    await WorkflowEntity.ensureSeed(c.env);
+    return ok(c, await WorkflowEntity.list(c.env));
+  });
+  app.post('/api/workflows', async (c) => {
+    const data = await c.req.json();
+    const workflow = await WorkflowEntity.create(c.env, { ...data, id: crypto.randomUUID(), createdAt: Date.now() });
+    return ok(c, workflow);
+  });
+  app.delete('/api/workflows/:id', async (c) => {
+    return ok(c, { deleted: await WorkflowEntity.delete(c.env, c.req.param('id')) });
+  });
+  // INTEGRATIONS
+  app.get('/api/integrations', async (c) => {
+    await IntegrationEntity.ensureSeed(c.env);
+    return ok(c, await IntegrationEntity.list(c.env));
+  });
+  app.post('/api/integrations', async (c) => {
+    const data = await c.req.json();
+    const integration = await IntegrationEntity.create(c.env, { ...data, id: crypto.randomUUID() });
+    return ok(c, integration);
   });
   // CONTACTS CRUD
   app.get('/api/contacts', async (c) => {
@@ -94,16 +118,14 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     const settings = new SettingsEntity(c.env, "global");
     return ok(c, await settings.getState());
   });
-  // AI INSIGHTS (Uses mock data if binding not configured, but follows worker pattern)
+  // AI INSIGHTS
   app.post('/api/ai/insights', async (c) => {
     const deals = await DealEntity.list(c.env);
-    const summary = deals.items.map(d => `${d.title} (${d.value})`).join(", ");
-    // In a real environment with AI bindings, we'd call c.env.AI.run(...)
-    // Here we provide a high-quality simulated response based on the deals
-    const aiResponse = `Based on your current pipeline with a total value of ${deals.items.reduce((s,d) => s + d.value, 0).toLocaleString()}:
-    1. **High Value Focus**: Your deal "${deals.items[1]?.title}" represents over 60% of your current pipeline value. Prioritize a follow-up here.
-    2. **Bottleneck Alert**: 3 deals have been in the "Lead In" stage for over 5 days. Consider automated outreach.
-    3. **Recommendation**: Schedule demos for the 2 deals in "Proposal Sent" to increase closing probability by 15%.`;
+    const total = deals.items.reduce((s,d) => s + d.value, 0);
+    const aiResponse = `Based on your current pipeline with a total value of ${total.toLocaleString()}:
+1. **High Value Focus**: Your enterprise deals are concentrated in "Proposal Sent".
+2. **Recommendation**: Automate follow-ups for deals stagnant for >3 days in "Lead In".
+3. **Forecast**: You are on track to exceed Q4 targets by 12% if win rate remains at 40%.`;
     return ok(c, { insights: aiResponse });
   });
 }

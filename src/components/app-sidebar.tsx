@@ -7,6 +7,9 @@ import {
   Mail,
   Settings,
   Search,
+  Zap,
+  Layers,
+  FileBarChart
 } from "lucide-react";
 import {
   Sidebar,
@@ -23,12 +26,17 @@ import {
 import { cn } from "@/lib/utils";
 import { NavLink } from "react-router-dom";
 export function AppSidebar(): JSX.Element {
-  const menuItems = [
+  const primaryMenu = [
     { icon: Kanban, label: "Deals", path: "/" },
     { icon: Calendar, label: "Activities", path: "/activities" },
     { icon: Mail, label: "Mail", path: "/mail" },
     { icon: Users, label: "Contacts", path: "/contacts" },
     { icon: BarChart3, label: "Insights", path: "/insights" },
+  ];
+  const enterpriseMenu = [
+    { icon: FileBarChart, label: "Reports", path: "/reports" },
+    { icon: Zap, label: "Workflows", path: "/workflows" },
+    { icon: Layers, label: "Integrations", path: "/integrations" },
   ];
   return (
     <Sidebar collapsible="icon" className="border-r border-border">
@@ -52,7 +60,34 @@ export function AppSidebar(): JSX.Element {
         <SidebarGroup>
           <SidebarGroupLabel className="group-data-[collapsible=icon]:hidden">Sales</SidebarGroupLabel>
           <SidebarMenu>
-            {menuItems.map((item) => (
+            {primaryMenu.map((item) => (
+              <SidebarMenuItem key={item.label}>
+                <NavLink to={item.path} className={({ isActive }) => cn(
+                  "w-full flex items-center",
+                  isActive ? "text-primary" : "text-muted-foreground"
+                )}>
+                  {({ isActive }) => (
+                    <SidebarMenuButton
+                      isActive={isActive}
+                      tooltip={item.label}
+                      className={cn(
+                        "h-10 transition-colors",
+                        isActive ? "bg-accent text-accent-foreground font-semibold" : "hover:bg-muted"
+                      )}
+                    >
+                      <item.icon className="h-5 w-5" />
+                      <span>{item.label}</span>
+                    </SidebarMenuButton>
+                  )}
+                </NavLink>
+              </SidebarMenuItem>
+            ))}
+          </SidebarMenu>
+        </SidebarGroup>
+        <SidebarGroup>
+          <SidebarGroupLabel className="group-data-[collapsible=icon]:hidden">Enterprise</SidebarGroupLabel>
+          <SidebarMenu>
+            {enterpriseMenu.map((item) => (
               <SidebarMenuItem key={item.label}>
                 <NavLink to={item.path} className={({ isActive }) => cn(
                   "w-full flex items-center",

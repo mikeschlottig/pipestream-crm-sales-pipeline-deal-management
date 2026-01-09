@@ -1,5 +1,5 @@
 import { IndexedEntity } from "./core-utils";
-import type { Deal, Contact, Organization, Activity, Email, UserSettings } from "@shared/types";
+import type { Deal, Contact, Organization, Activity, Email, UserSettings, WorkflowRule, IntegrationLink } from "@shared/types";
 export class EmailEntity extends IndexedEntity<Email> {
   static readonly entityName = "email";
   static readonly indexName = "emails";
@@ -79,5 +79,41 @@ export class DealEntity extends IndexedEntity<Deal> {
       createdAt: Date.now(),
       updatedAt: Date.now()
     }
+  ];
+}
+export class WorkflowEntity extends IndexedEntity<WorkflowRule> {
+  static readonly entityName = "workflow";
+  static readonly indexName = "workflows";
+  static readonly initialState: WorkflowRule = {
+    id: "",
+    name: "",
+    trigger: "STAGE_CHANGE",
+    actions: [],
+    active: true,
+    createdAt: Date.now()
+  };
+  static seedData: readonly WorkflowRule[] = [
+    {
+      id: "wf-1",
+      name: "Slack Notify on Win",
+      trigger: "STAGE_CHANGE",
+      conditions: { status: "won" },
+      actions: [{ type: "SLACK_NOTIFY", params: { channel: "#sales-wins" } }],
+      active: true,
+      createdAt: Date.now()
+    }
+  ];
+}
+export class IntegrationEntity extends IndexedEntity<IntegrationLink> {
+  static readonly entityName = "integration";
+  static readonly indexName = "integrations";
+  static readonly initialState: IntegrationLink = {
+    id: "",
+    provider: "slack",
+    status: "DISCONNECTED",
+    config: {}
+  };
+  static seedData: readonly IntegrationLink[] = [
+    { id: "int-slack", provider: "slack", status: "CONNECTED", config: { webhook: "https://hooks.slack.com/..." }, lastSyncedAt: Date.now() }
   ];
 }

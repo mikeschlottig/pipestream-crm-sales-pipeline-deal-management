@@ -83,7 +83,8 @@ function runSetupCommands() {
     "bun add zustand@^5.0.6",
     "bun add papaparse",
     "bun add cmdk",
-    "bun add @fullcalendar/react @fullcalendar/daygrid @fullcalendar/timegrid @fullcalendar/interaction"
+    "bun add @fullcalendar/react @fullcalendar/daygrid @fullcalendar/timegrid @fullcalendar/interaction",
+    "bun add @fullcalendar/core"
 ];
     
     if (commands.length === 0) {

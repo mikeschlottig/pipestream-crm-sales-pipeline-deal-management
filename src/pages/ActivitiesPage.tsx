@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { AddActivityDialog } from '@/components/crm/AddActivityDialog';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -10,7 +10,6 @@ import { Badge } from '@/components/ui/badge';
 import { Calendar, CheckCircle2, Phone, Mail, Clock, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
-import { toast } from 'sonner';
 export function ActivitiesPage() {
   const [isOpen, setIsOpen] = useState(false);
   const queryClient = useQueryClient();
@@ -44,7 +43,7 @@ export function ActivitiesPage() {
             <h1 className="text-3xl font-bold tracking-tight">Activities</h1>
             <p className="text-muted-foreground">Stay on top of your sales tasks and meetings.</p>
           </div>
-          <Button className="bg-primary">
+          <Button className="bg-primary" onClick={() => setIsOpen(true)}>
             <Plus className="h-4 w-4 mr-2" /> Task
           </Button>
         </div>

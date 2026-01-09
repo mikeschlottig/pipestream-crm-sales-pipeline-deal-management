@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -15,16 +14,13 @@ import { Input } from "@/components/ui/input";
 import { Plus, User, Building2 } from "lucide-react";
 import { AddContactDialog } from '@/components/crm/AddContactDialog';
 import { AddOrganizationDialog } from '@/components/crm/AddOrganizationDialog';
-import { 
-  Plus, 
-  Search, 
-  Mail, 
-  Phone, 
-  Building2, 
-  User, 
-  MoreVertical, 
-  Trash2, 
-  Edit 
+import {
+  Search,
+  Mail,
+  Phone,
+  MoreVertical,
+  Trash2,
+  Edit
 } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api-client';
@@ -42,7 +38,6 @@ export function ContactsPage() {
   const [addContactOpen, setAddContactOpen] = useState(false);
   const [addOrgOpen, setAddOrgOpen] = useState(false);
   const [search, setSearch] = useState('');
-  const queryClient = useQueryClient();
   const { data: contactsData, isLoading: loadingContacts } = useQuery({
     queryKey: ['contacts'],
     queryFn: () => api<{ items: Contact[] }>('/api/contacts'),
@@ -57,17 +52,7 @@ export function ContactsPage() {
       queryClient.invalidateQueries({ queryKey: ['contacts'] });
       toast.success("Contact deleted");
     }
-  }, [queryClient]);
-  
-  const handleContactCreated = () => {
-    queryClient.invalidateQueries({ queryKey: ['contacts'] });
-    toast.success("Contact created");
-  };
-  
-  const handleOrgCreated = () => {
-    queryClient.invalidateQueries({ queryKey: ['organizations'] });
-    toast.success("Organization created");
-  };
+  });
   const contacts = (contactsData?.items ?? []).filter(c => 
     c.name.toLowerCase().includes(search.toLowerCase()) || 
     c.email.toLowerCase().includes(search.toLowerCase())
@@ -94,20 +79,20 @@ export function ContactsPage() {
               />
             </div>
             <div className="flex gap-2">
-              <Button 
+              <Button
                 onClick={() => setAddContactOpen(true)}
                 className="bg-primary text-primary-foreground flex items-center gap-2"
               >
                 <User className="h-4 w-4" /> Person
               </Button>
-              <Button 
+              <Button
                 variant="outline"
                 onClick={() => setAddOrgOpen(true)}
                 className="flex items-center gap-2"
               >
                 <Building2 className="h-4 w-4" /> Org
               </Button>
-            </Button>
+            </div>
           </div>
         </div>
         <Tabs defaultValue="people" className="w-full">
@@ -213,12 +198,12 @@ export function ContactsPage() {
           </TabsContent>
         </Tabs>
       </div>
-      <AddContactDialog 
-        open={addContactOpen} 
+      <AddContactDialog
+        open={addContactOpen}
         onOpenChange={setAddContactOpen}
       />
-      <AddOrganizationDialog 
-        open={addOrgOpen} 
+      <AddOrganizationDialog
+        open={addOrgOpen}
         onOpenChange={setAddOrgOpen}
       />
     </AppLayout>

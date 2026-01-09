@@ -186,4 +186,50 @@
   .text-body {
     @apply text-base sm:text-lg text-muted-foreground leading-relaxed;
   }
+
+  /* FullCalendar Professional CRM Theme Overrides */
+  .fc-crm-theme {
+    --fc-border-color: hsl(var(--border));
+    --fc-page-bg-color: hsl(var(--background));
+    --fc-neutral-bg-color: hsl(var(--muted));
+    --fc-list-event-hover-bg-color: hsl(var(--accent));
+    --fc-today-bg-color: hsla(var(--primary), 0.03);
+    --fc-event-resizer-thickness: 8px;
+  }
+
+  .fc-crm-theme .fc {
+    @apply font-sans;
+  }
+
+  .fc-crm-theme .fc-toolbar-title {
+    @apply text-lg font-bold text-foreground;
+  }
+
+  .fc-crm-theme .fc-button {
+    @apply !bg-background !border-border !text-foreground !shadow-none hover:!bg-muted !transition-colors !font-medium !text-sm;
+  }
+
+  .fc-crm-theme .fc-button-active {
+    @apply !bg-accent !border-border !text-accent-foreground !font-semibold;
+  }
+
+  .fc-crm-theme .fc-col-header-cell {
+    @apply py-3 bg-muted/50 text-xs font-bold uppercase tracking-wider text-muted-foreground border-border;
+  }
+
+  .fc-crm-theme .fc-daygrid-day-number {
+    @apply text-xs font-medium p-2 text-muted-foreground;
+  }
+
+  .fc-crm-theme .fc-event {
+    @apply border-none shadow-sm rounded-md px-1.5 py-0.5 text-xs font-semibold cursor-pointer transition-transform hover:scale-[1.02] active:scale-[0.98];
+  }
+
+  .fc-crm-theme .fc-v-event {
+    @apply border-none;
+  }
+
+  .fc-crm-theme .fc-scrollgrid {
+    @apply border-none rounded-xl overflow-hidden;
+  }
 }

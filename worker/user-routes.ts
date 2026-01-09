@@ -34,15 +34,21 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
   });
   // SEARCH ENDPOINTS
   app.get('/api/organizations/search', async (c) => {
-    const q = c.req.query('q')?.toLowerCase() || "";
+    const rawQ = c.req.query('q') || '';
+    const q = rawQ.trim().toLowerCase();
+    if (q === '') return ok(c, []);
+    await OrganizationEntity.ensureSeed(c.env);
     const all = await OrganizationEntity.list(c.env, null, 100);
-    const results = all.items.filter(o => o.name.toLowerCase().includes(q)).slice(0, 10);
+    const results = all.items.filter(item => item.name.toLowerCase().includes(q)).slice(0, 10);
     return ok(c, results);
   });
   app.get('/api/contacts/search', async (c) => {
-    const q = c.req.query('q')?.toLowerCase() || "";
+    const rawQ = c.req.query('q') || '';
+    const q = rawQ.trim().toLowerCase();
+    if (q === '') return ok(c, []);
+    await ContactEntity.ensureSeed(c.env);
     const all = await ContactEntity.list(c.env, null, 100);
-    const results = all.items.filter(o => o.name.toLowerCase().includes(q)).slice(0, 10);
+    const results = all.items.filter(item => item.name.toLowerCase().includes(q)).slice(0, 10);
     return ok(c, results);
   });
   // BULK OPERATIONS
@@ -111,7 +117,7 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
   // WORKFLOWS
   app.get('/api/workflows', async (c) => {
     await WorkflowEntity.ensureSeed(c.env);
-    return ok(c, await WorkflowEntity.list(c.env));
+    return ok(c, await WorkflowEntity.list(c.env, c.req.query('cursor') || null, 100));
   });
   app.post('/api/workflows', async (c) => {
     const data = await c.req.json();
@@ -124,7 +130,7 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
   // INTEGRATIONS
   app.get('/api/integrations', async (c) => {
     await IntegrationEntity.ensureSeed(c.env);
-    return ok(c, await IntegrationEntity.list(c.env));
+    return ok(c, await IntegrationEntity.list(c.env, c.req.query('cursor') || null, 100));
   });
   app.post('/api/integrations', async (c) => {
     const data = await c.req.json();
@@ -158,6 +164,7 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
   });
   // EMAILS
   app.get('/api/emails', async (c) => {
+    await EmailEntity.ensureSeed(c.env);
     const page = await EmailEntity.list(c.env, c.req.query('cursor'), 100);
     return ok(c, page);
   });
@@ -168,7 +175,7 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
   });
   // AI INSIGHTS
   app.post('/api/ai/insights', async (c) => {
-    const deals = await DealEntity.list(c.env);
+    const deals = await DealEntity.list(c.env, null, 100);
     const total = deals.items?.reduce((s,d) => s + (d.value || 0), 0) || 0;
     const aiResponse = `Based on your current pipeline with a total value of ${total.toLocaleString()}:
 1. **High Value Focus**: Your enterprise deals are concentrated in "Proposal Sent".

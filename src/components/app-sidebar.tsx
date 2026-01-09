@@ -1,14 +1,13 @@
 import React from "react";
-import { 
-  Kanban, 
-  Calendar, 
-  Users, 
-  Building2, 
-  BarChart3, 
-  Mail, 
-  Settings, 
+import {
+  Kanban,
+  Calendar,
+  Users,
+  Building2,
+  BarChart3,
+  Mail,
+  Settings,
   Search,
-  Plus
 } from "lucide-react";
 import {
   Sidebar,
@@ -23,14 +22,14 @@ import {
   SidebarGroupLabel,
 } from "@/components/ui/sidebar";
 import { cn } from "@/lib/utils";
+import { NavLink } from "react-router-dom";
 export function AppSidebar(): JSX.Element {
   const menuItems = [
-    { icon: Kanban, label: "Deals", isActive: true },
-    { icon: Calendar, label: "Activities" },
-    { icon: Mail, label: "Mail" },
-    { icon: Users, label: "People" },
-    { icon: Building2, label: "Organizations" },
-    { icon: BarChart3, label: "Insights" },
+    { icon: Kanban, label: "Deals", path: "/" },
+    { icon: Calendar, label: "Activities", path: "/activities" },
+    { icon: Mail, label: "Mail", path: "/mail" },
+    { icon: Users, label: "People", path: "/contacts" },
+    { icon: BarChart3, label: "Insights", path: "/insights" },
   ];
   return (
     <Sidebar collapsible="icon" className="border-r border-border">
@@ -56,17 +55,24 @@ export function AppSidebar(): JSX.Element {
           <SidebarMenu>
             {menuItems.map((item) => (
               <SidebarMenuItem key={item.label}>
-                <SidebarMenuButton 
-                  isActive={item.isActive}
-                  tooltip={item.label}
-                  className={cn(
-                    "h-10 transition-colors",
-                    item.isActive ? "bg-accent text-accent-foreground font-semibold" : "hover:bg-muted"
+                <NavLink to={item.path} className={({ isActive }) => cn(
+                  "w-full flex items-center",
+                  isActive ? "text-primary" : "text-muted-foreground"
+                )}>
+                  {({ isActive }) => (
+                    <SidebarMenuButton
+                      isActive={isActive}
+                      tooltip={item.label}
+                      className={cn(
+                        "h-10 transition-colors",
+                        isActive ? "bg-accent text-accent-foreground font-semibold" : "hover:bg-muted"
+                      )}
+                    >
+                      <item.icon className="h-5 w-5" />
+                      <span>{item.label}</span>
+                    </SidebarMenuButton>
                   )}
-                >
-                  <item.icon className="h-5 w-5" />
-                  <span>{item.label}</span>
-                </SidebarMenuButton>
+                </NavLink>
               </SidebarMenuItem>
             ))}
           </SidebarMenu>

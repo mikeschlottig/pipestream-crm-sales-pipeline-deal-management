@@ -3,22 +3,49 @@ export interface ApiResponse<T = unknown> {
   data?: T;
   error?: string;
 }
-
-// Minimal real-world chat example types (shared by frontend and worker)
 export interface User {
   id: string;
   name: string;
 }
-
-export interface Chat {
+export interface Organization {
+  id: string;
+  name: string;
+  industry?: string;
+  website?: string;
+  createdAt: number;
+}
+export interface Contact {
+  id: string;
+  name: string;
+  email: string;
+  phone?: string;
+  orgId?: string;
+  createdAt: number;
+}
+export interface Stage {
   id: string;
   title: string;
+  order: number;
 }
-
-export interface ChatMessage {
+export interface Deal {
   id: string;
-  chatId: string;
-  userId: string;
-  text: string;
-  ts: number; // epoch millis
+  title: string;
+  value: number;
+  currency: string;
+  stageId: string;
+  orgId?: string;
+  contactId?: string;
+  status: 'open' | 'won' | 'lost';
+  expectedCloseDate?: number;
+  createdAt: number;
+  updatedAt: number;
+}
+export interface Activity {
+  id: string;
+  dealId: string;
+  title: string;
+  type: 'call' | 'meeting' | 'email' | 'task';
+  dueDate: number;
+  completed: boolean;
+  createdAt: number;
 }

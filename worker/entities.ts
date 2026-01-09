@@ -1,41 +1,74 @@
-/**
- * Minimal real-world demo: One Durable Object instance per entity (User, ChatBoard), with Indexes for listing.
- */
 import { IndexedEntity } from "./core-utils";
-import type { User, Chat, ChatMessage } from "@shared/types";
-import { MOCK_CHAT_MESSAGES, MOCK_CHATS, MOCK_USERS } from "@shared/mock-data";
-
-// USER ENTITY: one DO instance per user
-export class UserEntity extends IndexedEntity<User> {
-  static readonly entityName = "user";
-  static readonly indexName = "users";
-  static readonly initialState: User = { id: "", name: "" };
-  static seedData = MOCK_USERS;
+import type { Deal, Contact, Organization } from "@shared/types";
+export class OrganizationEntity extends IndexedEntity<Organization> {
+  static readonly entityName = "organization";
+  static readonly indexName = "organizations";
+  static readonly initialState: Organization = { id: "", name: "", createdAt: Date.now() };
+  static seedData = [
+    { id: "org-1", name: "Acme Corp", industry: "Manufacturing", createdAt: Date.now() },
+    { id: "org-2", name: "Globex Corporation", industry: "Software", createdAt: Date.now() }
+  ];
 }
-
-// CHAT BOARD ENTITY: one DO instance per chat board, stores its own messages
-export type ChatBoardState = Chat & { messages: ChatMessage[] };
-
-const SEED_CHAT_BOARDS: ChatBoardState[] = MOCK_CHATS.map(c => ({
-  ...c,
-  messages: MOCK_CHAT_MESSAGES.filter(m => m.chatId === c.id),
-}));
-
-export class ChatBoardEntity extends IndexedEntity<ChatBoardState> {
-  static readonly entityName = "chat";
-  static readonly indexName = "chats";
-  static readonly initialState: ChatBoardState = { id: "", title: "", messages: [] };
-  static seedData = SEED_CHAT_BOARDS;
-
-  async listMessages(): Promise<ChatMessage[]> {
-    const { messages } = await this.getState();
-    return messages;
+export class ContactEntity extends IndexedEntity<Contact> {
+  static readonly entityName = "contact";
+  static readonly indexName = "contacts";
+  static readonly initialState: Contact = { id: "", name: "", email: "", createdAt: Date.now() };
+  static seedData = [
+    { id: "con-1", name: "John Doe", email: "john@acme.com", orgId: "org-1", createdAt: Date.now() },
+    { id: "con-2", name: "Hank Scorpio", email: "hank@globex.com", orgId: "org-2", createdAt: Date.now() }
+  ];
+}
+export class DealEntity extends IndexedEntity<Deal> {
+  static readonly entityName = "deal";
+  static readonly indexName = "deals";
+  static readonly initialState: Deal = {
+    id: "",
+    title: "",
+    value: 0,
+    currency: "USD",
+    stageId: "lead-in",
+    status: "open",
+    createdAt: Date.now(),
+    updatedAt: Date.now()
+  };
+  static seedData = [
+    { 
+      id: "deal-1", 
+      title: "Enterprise CRM Expansion", 
+      value: 50000, 
+      currency: "USD", 
+      stageId: "lead-in", 
+      orgId: "org-1", 
+      contactId: "con-1", 
+      status: "open", 
+      createdAt: Date.now(), 
+      updatedAt: Date.now() 
+    },
+    { 
+      id: "deal-2", 
+      title: "Global Licensing Deal", 
+      value: 125000, 
+      currency: "USD", 
+      stageId: "demo-scheduled", 
+      orgId: "org-2", 
+      contactId: "con-2", 
+      status: "open", 
+      createdAt: Date.now(), 
+      updatedAt: Date.now() 
+    }
+  ];
+  async updateStage(stageId: string): Promise<Deal> {
+    return this.mutate(s => ({
+      ...s,
+      stageId,
+      updatedAt: Date.now()
+    }));
   }
-
-  async sendMessage(userId: string, text: string): Promise<ChatMessage> {
-    const msg: ChatMessage = { id: crypto.randomUUID(), chatId: this.id, userId, text, ts: Date.now() };
-    await this.mutate(s => ({ ...s, messages: [...s.messages, msg] }));
-    return msg;
+  async setStatus(status: 'won' | 'lost'): Promise<Deal> {
+    return this.mutate(s => ({
+      ...s,
+      status,
+      updatedAt: Date.now()
+    }));
   }
 }
-

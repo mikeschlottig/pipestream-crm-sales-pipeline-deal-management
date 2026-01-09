@@ -21,37 +21,51 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useStore } from '@/lib/store';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { api } from '@/lib/api-client';
+import { Loader2 } from 'lucide-react';
 const dealSchema = z.object({
   title: z.string().min(3, "Title must be at least 3 characters"),
-  value: z.string().transform((v) => Number(v) || 0),
+  value: z.string().or(z.number()).transform((v) => Number(v) || 0),
   company: z.string().min(2, "Company is required"),
   stageId: z.string(),
 });
+type DealFormValues = z.infer<typeof dealSchema>;
 interface AddDealDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 export function AddDealDialog({ open, onOpenChange }: AddDealDialogProps) {
+  const queryClient = useQueryClient();
   const columns = useStore((s) => s.columns);
-  const addDeal = useStore((s) => s.addDeal);
-  const form = useForm<z.infer<typeof dealSchema>>({
+  const form = useForm<DealFormValues>({
     resolver: zodResolver(dealSchema),
     defaultValues: {
       title: "",
-      value: "0" as any,
+      value: 0,
       company: "",
-      stageId: columns[0]?.id || "",
+      stageId: columns[0]?.id || "lead-in",
     },
   });
-  function onSubmit(values: z.infer<typeof dealSchema>) {
-    addDeal({
-      title: values.title,
-      value: values.value,
-      company: values.company,
-      stageId: values.stageId,
-    });
-    form.reset();
-    onOpenChange(false);
+  const mutation = useMutation({
+    mutationFn: (values: DealFormValues) => api('/api/deals', {
+      method: 'POST',
+      body: JSON.stringify({
+        title: values.title,
+        value: values.value,
+        company: values.company,
+        stageId: values.stageId,
+        currency: 'USD'
+      })
+    }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['deals'] });
+      form.reset();
+      onOpenChange(false);
+    }
+  });
+  function onSubmit(values: DealFormValues) {
+    mutation.mutate(values);
   }
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -125,7 +139,8 @@ export function AddDealDialog({ open, onOpenChange }: AddDealDialogProps) {
               )}
             />
             <DialogFooter className="pt-4">
-              <Button type="submit" className="w-full bg-green-600 hover:bg-green-700 text-white">
+              <Button type="submit" disabled={mutation.isPending} className="w-full bg-green-600 hover:bg-green-700 text-white">
+                {mutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Create Deal
               </Button>
             </DialogFooter>

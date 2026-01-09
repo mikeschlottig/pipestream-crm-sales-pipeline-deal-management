@@ -80,7 +80,8 @@ function runSetupCommands() {
     const commands = [
     "bun add @dnd-kit/utilities@^3.2.2",
     "bun add lucide-react@latest",
-    "bun add zustand@^5.0.6"
+    "bun add zustand@^5.0.6",
+    "bun add papaparse"
 ];
     
     if (commands.length === 0) {

@@ -26,7 +26,7 @@ import { api } from '@/lib/api-client';
 import { Loader2 } from 'lucide-react';
 const dealSchema = z.object({
   title: z.string().min(3, "Title must be at least 3 characters"),
-  value: z.preprocess((val) => Number(val), z.number().min(0)),
+  value: z.coerce.number().min(0),
   company: z.string().min(2, "Company is required"),
   stageId: z.string(),
 });
@@ -51,10 +51,7 @@ export function AddDealDialog({ open, onOpenChange }: AddDealDialogProps) {
     mutationFn: (values: DealFormValues) => api('/api/deals', {
       method: 'POST',
       body: JSON.stringify({
-        title: values.title,
-        value: values.value,
-        company: values.company,
-        stageId: values.stageId,
+        ...values,
         currency: 'USD'
       })
     }),
@@ -64,9 +61,9 @@ export function AddDealDialog({ open, onOpenChange }: AddDealDialogProps) {
       onOpenChange(false);
     }
   });
-  function onSubmit(values: DealFormValues) {
+  const onSubmit = (values: DealFormValues) => {
     mutation.mutate(values);
-  }
+  };
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[425px]">

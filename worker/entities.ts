@@ -1,5 +1,29 @@
 import { IndexedEntity } from "./core-utils";
 import type { Deal, Contact, Organization, Activity } from "@shared/types";
+export interface Email {
+  id: string;
+  sender: string;
+  recipient: string;
+  subject: string;
+  body: string;
+  timestamp: number;
+  read: boolean;
+  dealId?: string;
+}
+export interface UserSettings {
+  id: string; // userId
+  connectedEmails: string[];
+}
+export class EmailEntity extends IndexedEntity<Email> {
+  static readonly entityName = "email";
+  static readonly indexName = "emails";
+  static readonly initialState: Email = { id: "", sender: "", recipient: "", subject: "", body: "", timestamp: Date.now(), read: false };
+}
+export class SettingsEntity extends IndexedEntity<UserSettings> {
+  static readonly entityName = "settings";
+  static readonly indexName = "user_settings";
+  static readonly initialState: UserSettings = { id: "global", connectedEmails: ["sales@pipestream.io"] };
+}
 export class OrganizationEntity extends IndexedEntity<Organization> {
   static readonly entityName = "organization";
   static readonly indexName = "organizations";
@@ -70,18 +94,4 @@ export class DealEntity extends IndexedEntity<Deal> {
       updatedAt: Date.now()
     }
   ];
-  async updateStage(stageId: string): Promise<Deal> {
-    return this.mutate(s => ({
-      ...s,
-      stageId,
-      updatedAt: Date.now()
-    }));
-  }
-  async setStatus(status: 'won' | 'lost'): Promise<Deal> {
-    return this.mutate(s => ({
-      ...s,
-      status,
-      updatedAt: Date.now()
-    }));
-  }
 }

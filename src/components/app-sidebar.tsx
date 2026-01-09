@@ -3,7 +3,6 @@ import {
   Kanban,
   Calendar,
   Users,
-  Building2,
   BarChart3,
   Mail,
   Settings,
@@ -28,7 +27,7 @@ export function AppSidebar(): JSX.Element {
     { icon: Kanban, label: "Deals", path: "/" },
     { icon: Calendar, label: "Activities", path: "/activities" },
     { icon: Mail, label: "Mail", path: "/mail" },
-    { icon: Users, label: "People", path: "/contacts" },
+    { icon: Users, label: "Contacts", path: "/contacts" },
     { icon: BarChart3, label: "Insights", path: "/insights" },
   ];
   return (
@@ -81,10 +80,12 @@ export function AppSidebar(): JSX.Element {
       <SidebarFooter className="p-4">
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton tooltip="Settings" className="h-10">
-              <Settings className="h-5 w-5" />
-              <span>Settings</span>
-            </SidebarMenuButton>
+            <NavLink to="/settings" className="w-full">
+              <SidebarMenuButton tooltip="Settings" className="h-10">
+                <Settings className="h-5 w-5" />
+                <span>Settings</span>
+              </SidebarMenuButton>
+            </NavLink>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>

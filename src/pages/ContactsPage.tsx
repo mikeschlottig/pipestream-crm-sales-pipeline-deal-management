@@ -1,23 +1,41 @@
 import React, { useState } from 'react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { 
-  Table, 
-  TableBody, 
-  TableCell, 
-  TableHead, 
-  TableHeader, 
-  TableRow 
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Plus, Search, Mail, Phone, Building2, User } from "lucide-react";
-import { useQuery } from '@tanstack/react-query';
+import { 
+  Plus, 
+  Search, 
+  Mail, 
+  Phone, 
+  Building2, 
+  User, 
+  MoreVertical, 
+  Trash2, 
+  Edit 
+} from "lucide-react";
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api-client';
 import type { Contact, Organization } from '@shared/types';
 import { format } from 'date-fns';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { toast } from 'sonner';
 export function ContactsPage() {
   const [search, setSearch] = useState('');
+  const queryClient = useQueryClient();
   const { data: contactsData, isLoading: loadingContacts } = useQuery({
     queryKey: ['contacts'],
     queryFn: () => api<{ items: Contact[] }>('/api/contacts'),
@@ -26,8 +44,20 @@ export function ContactsPage() {
     queryKey: ['organizations'],
     queryFn: () => api<{ items: Organization[] }>('/api/organizations'),
   });
-  const contacts = contactsData?.items ?? [];
-  const organizations = orgsData?.items ?? [];
+  const deleteContactMutation = useMutation({
+    mutationFn: (id: string) => api(`/api/contacts/${id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['contacts'] });
+      toast.success("Contact deleted");
+    }
+  });
+  const contacts = (contactsData?.items ?? []).filter(c => 
+    c.name.toLowerCase().includes(search.toLowerCase()) || 
+    c.email.toLowerCase().includes(search.toLowerCase())
+  );
+  const organizations = (orgsData?.items ?? []).filter(o =>
+    o.name.toLowerCase().includes(search.toLowerCase())
+  );
   return (
     <AppLayout container className="bg-slate-50 dark:bg-slate-950">
       <div className="flex flex-col gap-8">
@@ -39,8 +69,8 @@ export function ContactsPage() {
           <div className="flex items-center gap-2">
             <div className="relative w-64">
               <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-              <Input 
-                placeholder="Search..." 
+              <Input
+                placeholder="Search..."
                 className="pl-8 bg-background"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -60,7 +90,7 @@ export function ContactsPage() {
               <Building2 className="h-4 w-4" /> Organizations
             </TabsTrigger>
           </TabsList>
-          <TabsContent value="people" className="bg-card rounded-lg border shadow-sm">
+          <TabsContent value="people" className="bg-card rounded-lg border shadow-sm overflow-hidden">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -68,13 +98,14 @@ export function ContactsPage() {
                   <TableHead>Email</TableHead>
                   <TableHead>Phone</TableHead>
                   <TableHead>Created</TableHead>
+                  <TableHead className="w-[50px]"></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {loadingContacts ? (
-                  <TableRow><TableCell colSpan={4} className="text-center py-8">Loading...</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={5} className="text-center py-8">Loading...</TableCell></TableRow>
                 ) : contacts.length === 0 ? (
-                  <TableRow><TableCell colSpan={4} className="text-center py-8 text-muted-foreground">No contacts found.</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={5} className="text-center py-8 text-muted-foreground">No contacts found.</TableCell></TableRow>
                 ) : contacts.map((c) => (
                   <TableRow key={c.id}>
                     <TableCell className="font-medium">{c.name}</TableCell>
@@ -84,21 +115,32 @@ export function ContactsPage() {
                         {c.email}
                       </div>
                     </TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-2">
-                        <Phone className="h-3.5 w-3.5 text-muted-foreground" />
-                        {c.phone || '--'}
-                      </div>
-                    </TableCell>
+                    <TableCell>{c.phone || '--'}</TableCell>
                     <TableCell className="text-muted-foreground">
                       {format(c.createdAt, 'MMM d, yyyy')}
+                    </TableCell>
+                    <TableCell>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" className="h-8 w-8"><MoreVertical className="h-4 w-4" /></Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem><Edit className="h-4 w-4 mr-2" /> Edit</DropdownMenuItem>
+                          <DropdownMenuItem 
+                            onClick={() => deleteContactMutation.mutate(c.id)}
+                            className="text-destructive"
+                          >
+                            <Trash2 className="h-4 w-4 mr-2" /> Delete
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
           </TabsContent>
-          <TabsContent value="organizations" className="bg-card rounded-lg border shadow-sm">
+          <TabsContent value="organizations" className="bg-card rounded-lg border shadow-sm overflow-hidden">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -106,13 +148,14 @@ export function ContactsPage() {
                   <TableHead>Industry</TableHead>
                   <TableHead>Website</TableHead>
                   <TableHead>Added</TableHead>
+                  <TableHead className="w-[50px]"></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {loadingOrgs ? (
-                  <TableRow><TableCell colSpan={4} className="text-center py-8">Loading...</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={5} className="text-center py-8">Loading...</TableCell></TableRow>
                 ) : organizations.length === 0 ? (
-                  <TableRow><TableCell colSpan={4} className="text-center py-8 text-muted-foreground">No organizations found.</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={5} className="text-center py-8 text-muted-foreground">No organizations found.</TableCell></TableRow>
                 ) : organizations.map((o) => (
                   <TableRow key={o.id}>
                     <TableCell className="font-bold flex items-center gap-2">
@@ -123,6 +166,16 @@ export function ContactsPage() {
                     <TableCell className="text-blue-600 hover:underline cursor-pointer">{o.website || '--'}</TableCell>
                     <TableCell className="text-muted-foreground">
                       {format(o.createdAt, 'MMM d, yyyy')}
+                    </TableCell>
+                    <TableCell>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" className="h-8 w-8"><MoreVertical className="h-4 w-4" /></Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem><Edit className="h-4 w-4 mr-2" /> Edit</DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </TableCell>
                   </TableRow>
                 ))}

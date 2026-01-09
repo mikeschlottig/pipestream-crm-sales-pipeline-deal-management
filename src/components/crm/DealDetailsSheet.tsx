@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Deal } from "@/shared/types";
+import type { Deal } from "@shared/types";
 import { Building2, User, Mail, Calendar, Trash2, CheckCircle2, XCircle } from "lucide-react";
 import { format } from "date-fns";
 interface DealDetailsSheetProps {
@@ -25,8 +25,8 @@ export function DealDetailsSheet({ deal, open, onOpenChange, onUpdateStatus, onD
   const formattedValue = new Intl.NumberFormat('en-US', {
     style: 'currency',
     currency: deal.currency || 'USD',
-  }).format(deal.value);
-  const statusText = deal.status?.toUpperCase() || 'OPEN';
+  }).format(deal.value || 0);
+  const statusText = (deal.status || 'open').toUpperCase();
   const getBadgeVariant = (status: string) => {
     if (status === 'won') return 'default';
     if (status === 'lost') return 'destructive';

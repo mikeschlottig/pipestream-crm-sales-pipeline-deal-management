@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { Deal, Stage } from '@shared/types';
+export type { Deal, Stage };
 export type Column = Stage;
 interface PipelineState {
   deals: Deal[];

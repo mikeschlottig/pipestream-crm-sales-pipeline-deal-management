@@ -1,5 +1,6 @@
 import React from 'react';
 import { AppLayout } from '@/components/layout/AppLayout';
+import { AddActivityDialog } from '@/components/crm/AddActivityDialog';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api-client';
 import type { Activity } from '@shared/types';
@@ -7,9 +8,11 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Calendar, CheckCircle2, Phone, Mail, Clock, Plus } from 'lucide-react';
+import { toast } from 'sonner';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 export function ActivitiesPage() {
+  const [isOpen, setIsOpen] = useState(false);
   const queryClient = useQueryClient();
   const { data, isLoading } = useQuery({
     queryKey: ['activities'],
@@ -88,6 +91,8 @@ export function ActivitiesPage() {
           )}
         </div>
       </div>
+      <AddActivityDialog open={isOpen} onOpenChange={setIsOpen} />
     </AppLayout>
   );
 }
+  

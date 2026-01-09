@@ -21,12 +21,10 @@ import {
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api-client';
-import { toast } from 'sonner';
-
+import { Loader2 } from 'lucide-react';
 import type { Organization } from '@shared/types';
-import type { Contact } from '@shared/types';
 const contactSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters"),
   email: z.string().email("Invalid email address"),
@@ -45,33 +43,27 @@ export function AddContactDialog({ open, onOpenChange }: AddContactDialogProps) 
       name: "",
       email: "",
       phone: "",
-      orgId: undefined,
+      orgId: "",
     },
   });
-  const queryClient = useQueryClient();
   const { data: orgsData } = useQuery({
     queryKey: ['organizations'],
     queryFn: () => api<{ items: Organization[] }>('/api/organizations'),
   });
   const organizations = orgsData?.items ?? [];
-  const onSubmit = async (data: ContactFormValues) => {
-    try {
-      await api<Contact>('/api/contacts', {
-        method: 'POST',
-        body: JSON.stringify({
-          ...data,
-          createdAt: Date.now(),
-        }),
-      });
-      queryClient.invalidateQueries({ queryKey: ['contacts'] });
-      toast.success('Contact created successfully');
+  const onSubmit = (data: ContactFormValues) => {
+    api('/api/contacts', {
+      method: 'POST',
+      body: JSON.stringify({
+        ...data,
+        createdAt: Date.now(),
+      }),
+    }).then(() => {
       form.reset();
       onOpenChange(false);
-    } catch (error) {
-      toast.error(
-        error instanceof Error ? `Failed to create contact: ${error.message}` : 'Failed to create contact'
-      );
-    }
+    }).catch((error) => {
+      console.error('Failed to create contact:', error);
+    });
   };
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -128,11 +120,12 @@ export function AddContactDialog({ open, onOpenChange }: AddContactDialogProps) 
                 <FormItem>
                   <FormLabel>Organization (optional)</FormLabel>
                   <FormControl>
-                    <Select onValueChange={field.onChange} value={field.value}>
+                    <Select onValueChange={field.onChange} value={field.value ?? ""}>
                       <SelectTrigger>
                         <SelectValue placeholder="Select organization" />
                       </SelectTrigger>
                       <SelectContent>
+                        <SelectItem value="">No organization</SelectItem>
                         {organizations.map((org) => (
                           <SelectItem key={org.id} value={org.id}>
                             {org.name}

@@ -21,17 +21,16 @@ import {
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useStore } from '@/lib/store';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api-client';
 import { Loader2 } from 'lucide-react';
+import { type Resolver } from 'react-hook-form';
 import type { Activity } from '@shared/types';
 const activitySchema = z.object({
   title: z.string().min(3, "Title must be at least 3 characters"),
   type: z.enum(['call', 'meeting', 'email', 'task']),
-  dueDate: z.string().refine((val: string) => {
-    const date = new Date(val);
-    return !isNaN(date.getTime()) && date.getTime() > Date.now();
-  }, { message: 'Due date must be a valid future date' }),
+  dueDate: z.coerce.number().refine((val) => val > Date.now(), 'Due date must be in the future'),
 });
 type ActivityFormValues = z.infer<typeof activitySchema>;
 type FormData = {
@@ -46,32 +45,36 @@ interface AddActivityDialogProps {
 export function AddActivityDialog({ open, onOpenChange }: AddActivityDialogProps) {
   const queryClient = useQueryClient();
   const form = useForm<FormData>({
-    resolver: zodResolver(activitySchema),
+    resolver: zodResolver(activitySchema) as unknown as Resolver<FormData, any>,
     defaultValues: {
       title: "",
       type: "task",
       dueDate: new Date(Date.now() + 86400000).toISOString().split('T')[0], // Tomorrow
     },
   });
-const mutation = useMutation({
-  mutationFn: (values: any) => api<Activity>('/api/activities', {
-    method: 'POST',
-    body: JSON.stringify({
-      ...values,
-      dueDate: Number(values.dueDate),
-      completed: false,
-      createdAt: Date.now()
-    })
-  }),
-  onSuccess: (newActivity: Activity) => {
-    queryClient.invalidateQueries({ queryKey: ['activities'] });
-    form.reset();
-    onOpenChange(false);
-  }
-});
-const onSubmit = (data: FormData) => {
-  mutation.mutate(data);
-};
+  const mutation = useMutation({
+    mutationFn: (values: ActivityFormValues) => api<Activity>('/api/activities', {
+      method: 'POST',
+      body: JSON.stringify({
+        ...values,
+        dueDate: Number(values.dueDate),
+        completed: false,
+        createdAt: Date.now()
+      })
+    }),
+    onSuccess: (newActivity: Activity) => {
+      queryClient.invalidateQueries({ queryKey: ['activities'] });
+      form.reset();
+      onOpenChange(false);
+    }
+  });
+  const onSubmit = (data: FormData) => {
+    const values: ActivityFormValues = {
+      ...data,
+      dueDate: Number(new Date(data.dueDate).getTime())
+    };
+    mutation.mutate(values);
+  };
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[425px]">

@@ -48,11 +48,10 @@ export function SearchSelect({
     setLoading(true);
     try {
       const data = await api<any[]>(`${searchUrl}?q=${encodeURIComponent(q)}`);
-      // Use functional update to ensure we have the latest state and avoid duplicates
       setOptions(data || []);
     } catch (err) {
       console.error("SearchSelect Fetch Error:", err);
-      toast.error("Failed to fetch matches");
+      // Silent fail for fetch is often better UX for searches unless critical
     } finally {
       setLoading(false);
     }
@@ -63,10 +62,11 @@ export function SearchSelect({
     }
   }, [debouncedSearch, fetchOptions, open]);
   const handleCreate = async () => {
-    if (!searchTerm.trim() || creating) return;
+    const name = searchTerm.trim();
+    if (!name || creating) return;
     setCreating(true);
     try {
-      const payload = createPayload ? createPayload(searchTerm) : { name: searchTerm, email: `stub-${Date.now()}@temp.com` };
+      const payload = createPayload ? createPayload(name) : { name, email: `stub-${Date.now()}@temp.com` };
       const newEntity = await api<any>(createUrl, {
         method: 'POST',
         body: JSON.stringify(payload)
@@ -74,7 +74,7 @@ export function SearchSelect({
       onValueChange(newEntity.id);
       setOpen(false);
       setSearchTerm("");
-      toast.success(`Created "${searchTerm}"`);
+      toast.success(`Created and selected "${name}"`);
     } catch (err) {
       console.error("SearchSelect Create Error:", err);
       toast.error("Failed to create record");
@@ -90,9 +90,11 @@ export function SearchSelect({
           variant="outline"
           role="combobox"
           aria-expanded={open}
-          className="w-full justify-between bg-secondary font-normal"
+          className="w-full justify-between bg-secondary font-normal text-left"
         >
-          {selectedOption ? selectedOption.name : value ? `Linked: ${value}` : placeholder}
+          <span className="truncate">
+            {selectedOption ? selectedOption.name : value ? `ID: ${value.slice(0,8)}...` : placeholder}
+          </span>
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
@@ -101,7 +103,7 @@ export function SearchSelect({
           <div className="flex items-center border-b px-3">
             <CommandInput
               ref={inputRef}
-              placeholder={`Search ${placeholder.toLowerCase()}...`}
+              placeholder={`Search or type to create...`}
               value={searchTerm}
               onValueChange={setSearchTerm}
               className="border-none focus:ring-0"
@@ -123,7 +125,7 @@ export function SearchSelect({
             )}
             {!loading && options.length === 0 && searchTerm.trim().length === 0 && (
               <div className="py-6 text-center text-sm text-muted-foreground">
-                Type to search...
+                Type to start searching
               </div>
             )}
             <CommandGroup>
@@ -139,7 +141,7 @@ export function SearchSelect({
                 >
                   <Check
                     className={cn(
-                      "mr-2 h-4 w-4",
+                      "mr-2 h-4 w-4 shrink-0",
                       value === option.id ? "opacity-100" : "opacity-0"
                     )}
                   />

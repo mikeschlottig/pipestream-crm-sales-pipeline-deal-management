@@ -4,9 +4,8 @@ import { PipelineBoard } from '@/components/crm/PipelineBoard';
 import { AddDealDialog } from '@/components/crm/AddDealDialog';
 import { DealDetailsSheet } from '@/components/crm/DealDetailsSheet';
 import { Button } from '@/components/ui/button';
-import { Plus, Filter, LayoutGrid, List, Search } from 'lucide-react';
+import { Plus, Filter, LayoutGrid, List, Search, Ghost } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
-import { Toaster } from '@/components/ui/sonner';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api-client';
 import type { Deal } from '@shared/types';
@@ -14,7 +13,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { useStore } from '@/lib/store';
-import { useShallow } from 'zustand/react/shallow';
 import { toast } from 'sonner';
 export function HomePage() {
   const queryClient = useQueryClient();
@@ -22,7 +20,7 @@ export function HomePage() {
   const [selectedDeal, setSelectedDeal] = useState<Deal | null>(null);
   const [viewMode, setViewMode] = useState<'board' | 'list'>('board');
   const [filterText, setFilterText] = useState("");
-  const columns = useStore(useShallow(s => s.columns));
+  const columns = useStore((s) => s.columns);
   const { data: dealsData, isLoading } = useQuery({
     queryKey: ['deals'],
     queryFn: () => api<{ items: Deal[] }>('/api/deals'),
@@ -47,13 +45,14 @@ export function HomePage() {
   });
   const deals = useMemo(() => {
     const rawDeals = dealsData?.items ?? [];
-    if (!filterText) return rawDeals;
+    if (!filterText.trim()) return rawDeals;
+    const lowerFilter = filterText.toLowerCase();
     return rawDeals.filter(d =>
-      d.title.toLowerCase().includes(filterText.toLowerCase())
+      d.title.toLowerCase().includes(lowerFilter)
     );
   }, [dealsData, filterText]);
-  const totalValue = useMemo(() => 
-    deals.reduce((sum, d) => sum + d.value, 0), 
+  const totalValue = useMemo(() =>
+    deals.reduce((sum, d) => sum + (d.value || 0), 0),
   [deals]);
   const handleOpenAddDeal = useCallback(() => setIsAddDealOpen(true), []);
   return (
@@ -147,8 +146,9 @@ export function HomePage() {
                       <TableRow>
                         <TableCell colSpan={5} className="text-center py-20 text-muted-foreground">
                           <div className="flex flex-col items-center gap-2">
-                            <Search className="h-10 w-10 opacity-20" />
-                            <p>No deals found. Try a different filter or create one!</p>
+                            <Ghost className="h-10 w-10 opacity-20" />
+                            <p>No deals found. Start building your pipeline!</p>
+                            <Button variant="link" onClick={handleOpenAddDeal} className="mt-2">Create your first deal</Button>
                           </div>
                         </TableCell>
                       </TableRow>
@@ -188,15 +188,16 @@ export function HomePage() {
           )}
         </main>
         <AddDealDialog open={isAddDealOpen} onOpenChange={setIsAddDealOpen} />
-        <DealDetailsSheet
-          deal={selectedDeal}
-          open={!!selectedDeal}
-          onOpenChange={(open) => !open && setSelectedDeal(null)}
-          onUpdateStatus={(status) => updateMutation.mutate({ status })}
-          onDelete={() => deleteMutation.mutate()}
-        />
+        {selectedDeal && (
+          <DealDetailsSheet
+            deal={selectedDeal}
+            open={!!selectedDeal}
+            onOpenChange={(open) => !open && setSelectedDeal(null)}
+            onUpdateStatus={(status) => updateMutation.mutate({ status })}
+            onDelete={() => deleteMutation.mutate()}
+          />
+        )}
       </div>
-      <Toaster richColors position="top-right" />
     </AppLayout>
   );
 }

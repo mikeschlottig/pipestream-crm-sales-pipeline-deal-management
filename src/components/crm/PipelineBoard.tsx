@@ -13,13 +13,12 @@ import {
 } from '@dnd-kit/core';
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { useStore } from '@/lib/store';
-import { useShallow } from 'zustand/react/shallow';
 import { PipelineColumn } from './PipelineColumn';
 import { DealCard } from './DealCard';
 import type { Deal } from '@shared/types';
 export function PipelineBoard() {
-  const deals = useStore(useShallow((s) => s.deals));
-  const columns = useStore(useShallow((s) => s.columns));
+  const deals = useStore((s) => s.deals);
+  const columns = useStore((s) => s.columns);
   const moveDeal = useStore((s) => s.moveDeal);
   const [activeDeal, setActiveDeal] = useState<Deal | null>(null);
   const sensors = useSensors(
@@ -43,16 +42,32 @@ export function PipelineBoard() {
       setActiveDeal(null);
       return;
     }
-    const dealId = active.id as string;
+    const activeDealId = active.id as string;
     const overId = over.id as string;
-    const targetColumn = columns.find(c => c.id === overId);
-    if (targetColumn) {
-      moveDeal(dealId, targetColumn.id);
+    const dealToMove = deals.find(d => d.id === activeDealId);
+    if (!dealToMove) {
+      setActiveDeal(null);
+      return;
+    }
+    // Determine target stage ID
+    let targetStageId: string | null = null;
+    const isOverColumn = columns.some(c => c.id === overId);
+    if (isOverColumn) {
+      targetStageId = overId;
     } else {
-      const overDeal = deals.find(d => d.id === overId);
+      // Over another deal card
+      const overDeal = over.data.current?.deal as Deal | undefined;
       if (overDeal) {
-        moveDeal(dealId, overDeal.stageId);
+        targetStageId = overDeal.stageId;
+      } else {
+        // Fallback search
+        const foundDeal = deals.find(d => d.id === overId);
+        if (foundDeal) targetStageId = foundDeal.stageId;
       }
+    }
+    // Only move if target is valid and different
+    if (targetStageId && targetStageId !== dealToMove.stageId) {
+      moveDeal(activeDealId, targetStageId);
     }
     setActiveDeal(null);
   }, [columns, deals, moveDeal]);
@@ -82,7 +97,11 @@ export function PipelineBoard() {
             },
           }),
         }}>
-          {activeDeal ? <DealCard deal={activeDeal} /> : null}
+          {activeDeal ? (
+            <div className="w-72 shadow-2xl rotate-2">
+               <DealCard deal={activeDeal} />
+            </div>
+          ) : null}
         </DragOverlay>
       </DndContext>
     </div>

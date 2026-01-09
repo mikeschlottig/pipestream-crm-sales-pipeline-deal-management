@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState } from 'react';
 import {
   DndContext,
   DragOverlay,
@@ -9,13 +9,14 @@ import {
   useSensors,
   DragEndEvent,
   DragStartEvent,
+  DragOverEvent,
   defaultDropAnimationSideEffects,
 } from '@dnd-kit/core';
-import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
+import { arrayMove, sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { useStore } from '@/lib/store';
 import { PipelineColumn } from './PipelineColumn';
 import { DealCard } from './DealCard';
-import type { Deal } from '@shared/types';
+import { Deal } from '@/lib/store';
 export function PipelineBoard() {
   const deals = useStore((s) => s.deals);
   const columns = useStore((s) => s.columns);
@@ -31,52 +32,46 @@ export function PipelineBoard() {
       coordinateGetter: sortableKeyboardCoordinates,
     })
   );
-  const handleDragStart = useCallback((event: DragStartEvent) => {
+  function handleDragStart(event: DragStartEvent) {
     if (event.active.data.current?.type === 'Deal') {
       setActiveDeal(event.active.data.current.deal);
     }
-  }, []);
-  const handleDragEnd = useCallback((event: DragEndEvent) => {
+  }
+  function handleDragOver(event: DragOverEvent) {
+    const { active, over } = event;
+    if (!over) return;
+    const activeId = active.id;
+    const overId = over.id;
+    if (activeId === overId) return;
+  }
+  function handleDragEnd(event: DragEndEvent) {
     const { active, over } = event;
     if (!over) {
       setActiveDeal(null);
       return;
     }
-    const activeDealId = active.id as string;
+    const dealId = active.id as string;
     const overId = over.id as string;
-    const dealToMove = deals.find(d => d.id === activeDealId);
-    if (!dealToMove) {
-      setActiveDeal(null);
-      return;
-    }
-    // Determine target stage ID
-    let targetStageId: string | null = null;
-    const isOverColumn = columns.some(c => c.id === overId);
-    if (isOverColumn) {
-      targetStageId = overId;
+    // Check if dropping onto a column or another card
+    const targetColumn = columns.find(c => c.id === overId);
+    if (targetColumn) {
+      moveDeal(dealId, targetColumn.id);
     } else {
-      // Over another deal card
-      const overDeal = over.data.current?.deal as Deal | undefined;
+      // Find the deal we dropped over to get its column
+      const overDeal = deals.find(d => d.id === overId);
       if (overDeal) {
-        targetStageId = overDeal.stageId;
-      } else {
-        // Fallback search
-        const foundDeal = deals.find(d => d.id === overId);
-        if (foundDeal) targetStageId = foundDeal.stageId;
+        moveDeal(dealId, overDeal.stageId);
       }
     }
-    // Only move if target is valid and different
-    if (targetStageId && targetStageId !== dealToMove.stageId) {
-      moveDeal(activeDealId, targetStageId);
-    }
     setActiveDeal(null);
-  }, [columns, deals, moveDeal]);
+  }
   return (
     <div className="h-full w-full overflow-x-auto overflow-y-hidden">
       <DndContext
         sensors={sensors}
         collisionDetection={closestCorners}
         onDragStart={handleDragStart}
+        onDragOver={handleDragOver}
         onDragEnd={handleDragEnd}
       >
         <div className="flex gap-4 p-4 min-h-[calc(100vh-12rem)] h-full">
@@ -97,11 +92,7 @@ export function PipelineBoard() {
             },
           }),
         }}>
-          {activeDeal ? (
-            <div className="w-72 shadow-2xl rotate-2">
-               <DealCard deal={activeDeal} />
-            </div>
-          ) : null}
+          {activeDeal ? <DealCard deal={activeDeal} /> : null}
         </DragOverlay>
       </DndContext>
     </div>

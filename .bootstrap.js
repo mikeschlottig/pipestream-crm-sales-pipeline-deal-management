@@ -82,7 +82,8 @@ function runSetupCommands() {
     "bun add lucide-react@latest",
     "bun add zustand@^5.0.6",
     "bun add papaparse",
-    "bun add cmdk"
+    "bun add cmdk",
+    "bun add @fullcalendar/react @fullcalendar/daygrid @fullcalendar/timegrid @fullcalendar/interaction"
 ];
     
     if (commands.length === 0) {

@@ -5,6 +5,7 @@ import * as z from 'zod';
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogFooter,
@@ -24,13 +25,22 @@ import { useStore } from '@/lib/store';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api-client';
 import { Loader2 } from 'lucide-react';
+import { type Resolver } from 'react-hook-form';
+import type { Deal } from '@shared/types';
 const dealSchema = z.object({
   title: z.string().min(3, "Title must be at least 3 characters"),
-  value: z.coerce.number().min(0),
+  value: z.string().transform(val => Number(val)).pipe(z.number().min(0, 'Value must be >= 0')).refine(num => !isNaN(num), 'Invalid number'),
   company: z.string().min(2, "Company is required"),
   stageId: z.string().min(1, "Stage is required"),
 });
 type DealFormValues = z.infer<typeof dealSchema>;
+
+type FormData = {
+  title: string;
+  value: string;
+  company: string;
+  stageId: string;
+};
 interface AddDealDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -38,30 +48,35 @@ interface AddDealDialogProps {
 export function AddDealDialog({ open, onOpenChange }: AddDealDialogProps) {
   const queryClient = useQueryClient();
   const columns = useStore((s) => s.columns);
-  const form = useForm<DealFormValues>({
-    resolver: zodResolver(dealSchema),
+  const form = useForm<FormData>({
+    resolver: zodResolver(dealSchema) as unknown as Resolver<FormData, any>,
     defaultValues: {
       title: "",
-      value: 0,
+      value: "0",
       company: "",
-      stageId: columns[0]?.id || "lead-in",
+      stageId: "lead-in",
     },
   });
   const mutation = useMutation({
-    mutationFn: (values: DealFormValues) => api('/api/deals', {
+    mutationFn: (values: DealFormValues) => api<Deal>('/api/deals', {
       method: 'POST',
       body: JSON.stringify({
         ...values,
         currency: 'USD'
       })
     }),
-    onSuccess: () => {
+    onSuccess: (newDeal: Deal) => {
       queryClient.invalidateQueries({ queryKey: ['deals'] });
+      useStore.getState().addDeal(newDeal);
       form.reset();
       onOpenChange(false);
     }
   });
-  const onSubmit = (values: DealFormValues) => {
+  const onSubmit = (data: FormData) => {
+    const values: DealFormValues = {
+      ...data,
+      value: Number(data.value)
+    };
     mutation.mutate(values);
   };
   return (
@@ -69,6 +84,7 @@ export function AddDealDialog({ open, onOpenChange }: AddDealDialogProps) {
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
           <DialogTitle>Add New Deal</DialogTitle>
+          <DialogDescription>Add details for the new sales deal opportunity.</DialogDescription>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
@@ -105,7 +121,7 @@ export function AddDealDialog({ open, onOpenChange }: AddDealDialogProps) {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Stage</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <Select onValueChange={field.onChange} value={field.value ?? ""}>
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Select stage" />

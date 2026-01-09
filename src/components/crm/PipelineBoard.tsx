@@ -16,10 +16,10 @@ import { useStore } from '@/lib/store';
 import { PipelineColumn } from './PipelineColumn';
 import { DealCard } from './DealCard';
 import type { Deal } from '@shared/types';
-import { useShallow } from 'zustand/react/shallow';
+
 export function PipelineBoard() {
-  const deals = useStore(useShallow((s) => s.deals));
-  const columns = useStore(useShallow((s) => s.columns));
+  const deals = useStore((s) => s.deals);
+  const columns = useStore((s) => s.columns);
   const moveDeal = useStore((s) => s.moveDeal);
   const [activeDeal, setActiveDeal] = useState<Deal | null>(null);
   const sensors = useSensors(

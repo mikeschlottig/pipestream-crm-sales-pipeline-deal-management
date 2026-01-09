@@ -31,6 +31,24 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
   app.delete('/api/deals/:id', async (c) => {
     return ok(c, { deleted: await DealEntity.delete(c.env, c.req.param('id')) });
   });
+
+  // ACTIVITIES CRUD
+  app.get('/api/activities', async (c) => {
+    await ActivityEntity.ensureSeed(c.env);
+    return ok(c, await ActivityEntity.list(c.env, c.req.query('cursor') || null, 100));
+  });
+  app.post('/api/activities', async (c) => {
+    const data = await c.req.json();
+    if (!data.title || !data.type) return bad(c, 'Title and type required');
+    const activity = await ActivityEntity.create(c.env, { ...data, id: crypto.randomUUID(), createdAt: Date.now() });
+    return ok(c, activity);
+  });
+  app.patch('/api/activities/:id', async (c) => {
+    const entity = new ActivityEntity(c.env, c.req.param('id'));
+    if (!await entity.exists()) return notFound(c);
+    const updated = await entity.mutate(s => ({ ...s, ...(await c.req.json()) as any, updatedAt: Date.now() }));
+    return ok(c, updated);
+  });
   // CONTACTS CRUD
   app.get('/api/contacts', async (c) => {
     await ContactEntity.ensureSeed(c.env);
@@ -79,10 +97,10 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
   // AI INSIGHTS (Uses mock data if binding not configured, but follows worker pattern)
   app.post('/api/ai/insights', async (c) => {
     const deals = await DealEntity.list(c.env);
-    const summary = deals.items.map(d => `${d.title} ($${d.value})`).join(", ");
+    const summary = deals.items.map(d => `${d.title} (${d.value})`).join(", ");
     // In a real environment with AI bindings, we'd call c.env.AI.run(...)
     // Here we provide a high-quality simulated response based on the deals
-    const aiResponse = `Based on your current pipeline with a total value of $${deals.items.reduce((s,d) => s + d.value, 0).toLocaleString()}:
+    const aiResponse = `Based on your current pipeline with a total value of ${deals.items.reduce((s,d) => s + d.value, 0).toLocaleString()}:
     1. **High Value Focus**: Your deal "${deals.items[1]?.title}" represents over 60% of your current pipeline value. Prioritize a follow-up here.
     2. **Bottleneck Alert**: 3 deals have been in the "Lead In" stage for over 5 days. Consider automated outreach.
     3. **Recommendation**: Schedule demos for the 2 deals in "Proposal Sent" to increase closing probability by 15%.`;

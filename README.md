@@ -1,6 +1,6 @@
 # Cloudflare Workers Chat Demo
 
-[cloudflarebutton]
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/mikeschlottig/pipestream-crm-sales-pipeline-deal-management)
 
 A full-stack, production-ready chat application built on Cloudflare Workers. This demo showcases **multi-tenant state management** using **Durable Objects** for users, chat boards, and messages. Each entity (User, ChatBoard) gets its own Durable Object instance with automatic indexing for efficient listing and pagination.
 
@@ -85,7 +85,7 @@ bun run deploy
 
 This builds the frontend assets and deploys the Worker + Durable Objects.
 
-[cloudflarebutton]
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/mikeschlottig/pipestream-crm-sales-pipeline-deal-management)
 
 **Post-Deployment**:
 1. Configure custom domain in Wrangler dashboard.

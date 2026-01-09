@@ -78,7 +78,8 @@ function updateWranglerJsonc() {
 
 function runSetupCommands() {
     const commands = [
-    "bun add @dnd-kit/utilities@^3.2.2"
+    "bun add @dnd-kit/utilities@^3.2.2",
+    "bun add lucide-react@latest"
 ];
     
     if (commands.length === 0) {

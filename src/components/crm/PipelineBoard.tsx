@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   DndContext,
   DragOverlay,
@@ -9,17 +9,17 @@ import {
   useSensors,
   DragEndEvent,
   DragStartEvent,
-  DragOverEvent,
   defaultDropAnimationSideEffects,
 } from '@dnd-kit/core';
-import { arrayMove, sortableKeyboardCoordinates } from '@dnd-kit/sortable';
+import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { useStore } from '@/lib/store';
 import { PipelineColumn } from './PipelineColumn';
 import { DealCard } from './DealCard';
-import { Deal } from '@/lib/store';
+import type { Deal } from '@shared/types';
+import { useShallow } from 'zustand/react/shallow';
 export function PipelineBoard() {
-  const deals = useStore((s) => s.deals);
-  const columns = useStore((s) => s.columns);
+  const deals = useStore(useShallow((s) => s.deals));
+  const columns = useStore(useShallow((s) => s.columns));
   const moveDeal = useStore((s) => s.moveDeal);
   const [activeDeal, setActiveDeal] = useState<Deal | null>(null);
   const sensors = useSensors(
@@ -32,19 +32,12 @@ export function PipelineBoard() {
       coordinateGetter: sortableKeyboardCoordinates,
     })
   );
-  function handleDragStart(event: DragStartEvent) {
+  const handleDragStart = useCallback((event: DragStartEvent) => {
     if (event.active.data.current?.type === 'Deal') {
       setActiveDeal(event.active.data.current.deal);
     }
-  }
-  function handleDragOver(event: DragOverEvent) {
-    const { active, over } = event;
-    if (!over) return;
-    const activeId = active.id;
-    const overId = over.id;
-    if (activeId === overId) return;
-  }
-  function handleDragEnd(event: DragEndEvent) {
+  }, []);
+  const handleDragEnd = useCallback((event: DragEndEvent) => {
     const { active, over } = event;
     if (!over) {
       setActiveDeal(null);
@@ -52,26 +45,23 @@ export function PipelineBoard() {
     }
     const dealId = active.id as string;
     const overId = over.id as string;
-    // Check if dropping onto a column or another card
     const targetColumn = columns.find(c => c.id === overId);
     if (targetColumn) {
       moveDeal(dealId, targetColumn.id);
     } else {
-      // Find the deal we dropped over to get its column
       const overDeal = deals.find(d => d.id === overId);
       if (overDeal) {
         moveDeal(dealId, overDeal.stageId);
       }
     }
     setActiveDeal(null);
-  }
+  }, [columns, deals, moveDeal]);
   return (
     <div className="h-full w-full overflow-x-auto overflow-y-hidden">
       <DndContext
         sensors={sensors}
         collisionDetection={closestCorners}
         onDragStart={handleDragStart}
-        onDragOver={handleDragOver}
         onDragEnd={handleDragEnd}
       >
         <div className="flex gap-4 p-4 min-h-[calc(100vh-12rem)] h-full">

@@ -1,19 +1,5 @@
 import { IndexedEntity } from "./core-utils";
-import type { Deal, Contact, Organization, Activity } from "@shared/types";
-export interface Email {
-  id: string;
-  sender: string;
-  recipient: string;
-  subject: string;
-  body: string;
-  timestamp: number;
-  read: boolean;
-  dealId?: string;
-}
-export interface UserSettings {
-  id: string; // userId
-  connectedEmails: string[];
-}
+import type { Deal, Contact, Organization, Activity, Email, UserSettings } from "@shared/types";
 export class EmailEntity extends IndexedEntity<Email> {
   static readonly entityName = "email";
   static readonly indexName = "emails";

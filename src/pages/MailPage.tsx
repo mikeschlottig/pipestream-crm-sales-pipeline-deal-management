@@ -2,13 +2,12 @@ import React, { useState } from 'react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api-client';
-import type { Email } from '@/worker/entities';
-import { Card } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import type { Email } from '@shared/types';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Mail, User, Clock, Link as LinkIcon, Reply, Trash2 } from 'lucide-react';
+import { Mail, Reply, Trash2, Link as LinkIcon } from 'lucide-react';
 import { format } from 'date-fns';
+import { cn } from '@/lib/utils';
 export function MailPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const { data, isLoading } = useQuery({
@@ -99,7 +98,4 @@ export function MailPage() {
       </div>
     </AppLayout>
   );
-}
-function cn(...inputs: any[]) {
-  return inputs.filter(Boolean).join(' ');
 }

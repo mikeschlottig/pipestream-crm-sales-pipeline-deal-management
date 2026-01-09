@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { Card } from '@/components/ui/card';
@@ -56,11 +56,11 @@ export function DealCard({ deal }: DealCardProps) {
     style: 'currency',
     currency: deal.currency || 'USD',
     maximumFractionDigits: 0,
-  }).format(deal.value);
-  const handleClick = (e: React.MouseEvent) => {
+  }).format(deal.value || 0);
+  const handleClick = useCallback((e: React.MouseEvent) => {
     e.stopPropagation();
     setShowDetails(true);
-  };
+  }, []);
   return (
     <>
       <div ref={setNodeRef} style={style} {...attributes} {...listeners}>

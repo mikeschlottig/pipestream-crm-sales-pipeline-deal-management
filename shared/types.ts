@@ -49,3 +49,17 @@ export interface Activity {
   completed: boolean;
   createdAt: number;
 }
+export interface Email {
+  id: string;
+  sender: string;
+  recipient: string;
+  subject: string;
+  body: string;
+  timestamp: number;
+  read: boolean;
+  dealId?: string;
+}
+export interface UserSettings {
+  id: string; // userId
+  connectedEmails: string[];
+}

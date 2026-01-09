@@ -28,7 +28,7 @@ const dealSchema = z.object({
   title: z.string().min(3, "Title must be at least 3 characters"),
   value: z.coerce.number().min(0),
   company: z.string().min(2, "Company is required"),
-  stageId: z.string(),
+  stageId: z.string().min(1, "Stage is required"),
 });
 type DealFormValues = z.infer<typeof dealSchema>;
 interface AddDealDialogProps {

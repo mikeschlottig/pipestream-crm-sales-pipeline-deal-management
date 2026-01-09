@@ -3,13 +3,14 @@ import { AppLayout } from '@/components/layout/AppLayout';
 import { PipelineBoard } from '@/components/crm/PipelineBoard';
 import { AddDealDialog } from '@/components/crm/AddDealDialog';
 import { Button } from '@/components/ui/button';
-import { Plus, Filter, LayoutGrid, List, ArrowUpDown } from 'lucide-react';
+import { Plus, Filter, LayoutGrid, List } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { Toaster } from '@/components/ui/sonner';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api-client';
 import type { Deal } from '@shared/types';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 export function HomePage() {
   const [isAddDealOpen, setIsAddDealOpen] = useState(false);
@@ -29,18 +30,18 @@ export function HomePage() {
             <div className="flex items-center gap-4">
               <h1 className="text-xl font-bold text-foreground">Pipeline</h1>
               <div className="flex items-center bg-muted rounded-md p-1 border">
-                <Button 
-                  variant="ghost" 
-                  size="sm" 
+                <Button
+                  variant="ghost"
+                  size="sm"
                   onClick={() => setViewMode('board')}
                   className={cn("h-7 px-2", viewMode === 'board' ? "bg-background shadow-sm" : "text-muted-foreground")}
                 >
                   <LayoutGrid className="h-4 w-4 mr-2" />
                   Board
                 </Button>
-                <Button 
-                  variant="ghost" 
-                  size="sm" 
+                <Button
+                  variant="ghost"
+                  size="sm"
                   onClick={() => setViewMode('list')}
                   className={cn("h-7 px-2", viewMode === 'list' ? "bg-background shadow-sm" : "text-muted-foreground")}
                 >
@@ -123,6 +124,6 @@ export function HomePage() {
     </AppLayout>
   );
 }
-function Card({ children, className }: any) {
+function Card({ children, className }: { children: React.ReactNode; className?: string }) {
   return <div className={cn("rounded-lg border bg-card shadow-sm", className)}>{children}</div>;
 }

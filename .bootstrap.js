@@ -84,7 +84,8 @@ function runSetupCommands() {
     "bun add papaparse",
     "bun add cmdk",
     "bun add @fullcalendar/react @fullcalendar/daygrid @fullcalendar/timegrid @fullcalendar/interaction",
-    "bun add @fullcalendar/core"
+    "bun add @fullcalendar/core",
+    "bun add sonner"
 ];
     
     if (commands.length === 0) {

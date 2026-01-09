@@ -3,7 +3,7 @@ import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Deal } from '@/lib/store';
+import type { Deal } from '@shared/types';
 import { Building2, MoreHorizontal, AlertCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { DealDetailsSheet } from './DealDetailsSheet';
@@ -64,10 +64,10 @@ export function DealCard({ deal }: DealCardProps) {
   return (
     <>
       <div ref={setNodeRef} style={style} {...attributes} {...listeners}>
-        <Card 
+        <Card
           onClick={handleClick}
           className={cn(
-            "p-4 mb-3 cursor-grab active:cursor-grabbing hover:shadow-md transition-all border border-border group",
+            "p-4 mb-3 cursor-grab active:cursor-grabbing hover:shadow-md transition-all border border-border group bg-card",
             isDragging && "opacity-50 ring-2 ring-primary border-primary"
           )}
         >
@@ -82,7 +82,7 @@ export function DealCard({ deal }: DealCardProps) {
             </div>
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <Building2 className="h-3.5 w-3.5" />
-              <span className="truncate">{deal.company || 'Private'}</span>
+              <span className="truncate">Organization</span>
             </div>
             <div className="flex items-center justify-between mt-1">
               <span className="text-sm font-bold text-green-600 dark:text-green-500">
@@ -90,16 +90,16 @@ export function DealCard({ deal }: DealCardProps) {
               </span>
               {deal.value > 10000 && (
                 <Badge variant="secondary" className="text-[10px] h-5 px-1.5 font-normal bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-300">
-                  <AlertCircle className="h-3 w-3 mr-1" /> Large
+                  <AlertCircle className="h-3 w-3 mr-1" /> High Value
                 </Badge>
               )}
             </div>
           </div>
         </Card>
       </div>
-      <DealDetailsSheet 
-        deal={deal} 
-        open={showDetails} 
+      <DealDetailsSheet
+        deal={deal}
+        open={showDetails}
         onOpenChange={setShowDetails}
         onUpdateStatus={(status) => updateMutation.mutate({ status })}
         onDelete={() => deleteMutation.mutate()}

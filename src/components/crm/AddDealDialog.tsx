@@ -26,7 +26,7 @@ import { api } from '@/lib/api-client';
 import { Loader2 } from 'lucide-react';
 const dealSchema = z.object({
   title: z.string().min(3, "Title must be at least 3 characters"),
-  value: z.string().or(z.number()).transform((v) => Number(v) || 0),
+  value: z.preprocess((val) => Number(val), z.number().min(0)),
   company: z.string().min(2, "Company is required"),
   stageId: z.string(),
 });

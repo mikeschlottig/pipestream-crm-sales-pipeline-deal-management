@@ -1,10 +1,9 @@
 import React from 'react';
-import { 
-  Sheet, 
-  SheetContent, 
-  SheetHeader, 
-  SheetTitle, 
-  SheetDescription,
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
   SheetFooter
 } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
@@ -27,13 +26,19 @@ export function DealDetailsSheet({ deal, open, onOpenChange, onUpdateStatus, onD
     style: 'currency',
     currency: deal.currency || 'USD',
   }).format(deal.value);
+  const statusText = deal.status?.toUpperCase() || 'OPEN';
+  const getBadgeVariant = (status: string) => {
+    if (status === 'won') return 'default';
+    if (status === 'lost') return 'destructive';
+    return 'outline';
+  };
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className="sm:max-w-xl overflow-y-auto">
         <SheetHeader className="space-y-4">
           <div className="flex items-center justify-between">
-            <Badge variant={deal.status === 'open' ? 'outline' : deal.status === 'won' ? 'default' : 'destructive'}>
-              {deal.status.toUpperCase()}
+            <Badge variant={getBadgeVariant(deal.status)}>
+              {statusText}
             </Badge>
             <Button variant="ghost" size="icon" onClick={onDelete} className="text-muted-foreground hover:text-destructive">
               <Trash2 className="h-4 w-4" />
@@ -54,7 +59,7 @@ export function DealDetailsSheet({ deal, open, onOpenChange, onUpdateStatus, onD
                 </div>
                 <div>
                   <p className="text-sm font-medium">Organization</p>
-                  <p className="text-sm text-muted-foreground">Acme Corp</p>
+                  <p className="text-sm text-muted-foreground">Internal Org</p>
                 </div>
               </div>
               <div className="flex items-center gap-3">
@@ -63,37 +68,37 @@ export function DealDetailsSheet({ deal, open, onOpenChange, onUpdateStatus, onD
                 </Avatar>
                 <div>
                   <p className="text-sm font-medium">Contact Person</p>
-                  <p className="text-sm text-muted-foreground">John Doe (john@acme.com)</p>
+                  <p className="text-sm text-muted-foreground">Assigned Contact</p>
                 </div>
               </div>
             </div>
           </section>
           <Separator />
           <section className="space-y-4">
-            <h4 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Dates</h4>
+            <h4 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Timeline</h4>
             <div className="grid grid-cols-2 gap-4">
-              <div className="flex items-center gap-2 text-sm">
-                <Calendar className="h-4 w-4 text-muted-foreground" />
-                <span>Created: {format(deal.createdAt, 'MMM d, yyyy')}</span>
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Calendar className="h-4 w-4" />
+                <span>Created: {format(deal.createdAt || Date.now(), 'MMM d, yyyy')}</span>
               </div>
-              <div className="flex items-center gap-2 text-sm">
-                <Mail className="h-4 w-4 text-muted-foreground" />
-                <span>Updated: {format(deal.updatedAt, 'MMM d, yyyy')}</span>
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Mail className="h-4 w-4" />
+                <span>Updated: {format(deal.updatedAt || Date.now(), 'MMM d, yyyy')}</span>
               </div>
             </div>
           </section>
         </div>
-        <SheetFooter className="absolute bottom-0 left-0 w-full p-6 bg-background border-t">
+        <SheetFooter className="mt-8 p-6 bg-background border-t">
           <div className="flex gap-3 w-full">
-            <Button 
+            <Button
               className="flex-1 bg-green-600 hover:bg-green-700 text-white"
               onClick={() => onUpdateStatus('won')}
               disabled={deal.status !== 'open'}
             >
               <CheckCircle2 className="mr-2 h-4 w-4" /> Won
             </Button>
-            <Button 
-              variant="outline" 
+            <Button
+              variant="outline"
               className="flex-1 border-destructive text-destructive hover:bg-destructive hover:text-destructive-foreground"
               onClick={() => onUpdateStatus('lost')}
               disabled={deal.status !== 'open'}

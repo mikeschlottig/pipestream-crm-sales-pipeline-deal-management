@@ -23,7 +23,7 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api-client';
-import { Loader2 } from 'lucide-react';
+
 import type { Organization } from '@shared/types';
 const contactSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters"),
@@ -43,7 +43,7 @@ export function AddContactDialog({ open, onOpenChange }: AddContactDialogProps) 
       name: "",
       email: "",
       phone: "",
-      orgId: "",
+      orgId: undefined,
     },
   });
   const { data: orgsData } = useQuery({
@@ -120,12 +120,11 @@ export function AddContactDialog({ open, onOpenChange }: AddContactDialogProps) 
                 <FormItem>
                   <FormLabel>Organization (optional)</FormLabel>
                   <FormControl>
-                    <Select onValueChange={field.onChange} value={field.value ?? ""}>
+                    <Select onValueChange={field.onChange} value={field.value}>
                       <SelectTrigger>
                         <SelectValue placeholder="Select organization" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="">No organization</SelectItem>
                         {organizations.map((org) => (
                           <SelectItem key={org.id} value={org.id}>
                             {org.name}

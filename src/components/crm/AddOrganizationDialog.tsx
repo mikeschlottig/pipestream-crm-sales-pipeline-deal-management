@@ -20,9 +20,7 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { api } from '@/lib/api-client';
-import { useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
+import { Loader2 } from 'lucide-react';
 const organizationSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters"),
   industry: z.string().optional(),
@@ -34,7 +32,6 @@ interface AddOrganizationDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 export function AddOrganizationDialog({ open, onOpenChange }: AddOrganizationDialogProps) {
-  const queryClient = useQueryClient();
   const form = useForm<OrganizationFormValues>({
     resolver: zodResolver(organizationSchema),
     defaultValues: {
@@ -43,23 +40,19 @@ export function AddOrganizationDialog({ open, onOpenChange }: AddOrganizationDia
       website: "",
     },
   });
-  const onSubmit = async (data: OrganizationFormValues) => {
-    try {
-      await api('/api/organizations', {
-        method: 'POST',
-        body: JSON.stringify({
-          ...data,
-          createdAt: Date.now(),
-        }),
-      });
-      queryClient.invalidateQueries({ queryKey: ['organizations'] });
-      toast.success("Organization created");
+  const onSubmit = (data: OrganizationFormValues) => {
+    api('/api/organizations', {
+      method: 'POST',
+      body: JSON.stringify({
+        ...data,
+        createdAt: Date.now(),
+      }),
+    }).then(() => {
       form.reset();
       onOpenChange(false);
-    } catch (error) {
+    }).catch((error) => {
       console.error('Failed to create organization:', error);
-      toast.error("Failed to create organization");
-    }
+    });
   };
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

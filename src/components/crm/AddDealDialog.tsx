@@ -22,10 +22,10 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useStore } from '@/lib/store';
+import { useShallow } from 'zustand/react/shallow';
 import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api-client';
 import { Loader2 } from 'lucide-react';
-import { type Resolver } from 'react-hook-form';
 import type { Deal, Organization, Contact } from '@shared/types';
 import { toast } from 'sonner';
 const dealSchema = z.object({
@@ -48,7 +48,7 @@ interface AddDealDialogProps {
 }
 export function AddDealDialog({ open, onOpenChange }: AddDealDialogProps) {
   const queryClient = useQueryClient();
-  const columns = useStore((s) => s.columns);
+  const columns = useStore(useShallow((s) => s.columns));
   const addDealAction = useStore((s) => s.addDeal);
   const { data: orgsData } = useQuery({
     queryKey: ['organizations'],
@@ -61,7 +61,7 @@ export function AddDealDialog({ open, onOpenChange }: AddDealDialogProps) {
   const organizations = orgsData?.items ?? [];
   const contacts = contactsData?.items ?? [];
   const form = useForm<FormData>({
-    resolver: zodResolver(dealSchema) as unknown as Resolver<FormData, any>,
+    resolver: zodResolver(dealSchema),
     defaultValues: {
       title: "",
       value: "0",
@@ -134,7 +134,7 @@ export function AddDealDialog({ open, onOpenChange }: AddDealDialogProps) {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Stage</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
+                    <Select onValueChange={field.onChange} value={field.value || ""}>
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Select stage" />
@@ -157,7 +157,7 @@ export function AddDealDialog({ open, onOpenChange }: AddDealDialogProps) {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Organization</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
+                  <Select onValueChange={field.onChange} value={field.value || ""}>
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Select organization" />
@@ -179,7 +179,7 @@ export function AddDealDialog({ open, onOpenChange }: AddDealDialogProps) {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Contact Person (Optional)</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
+                  <Select onValueChange={field.onChange} value={field.value || ""}>
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Select contact" />

@@ -15,6 +15,7 @@ export function IntegrationsPage() {
   const queryClient = useQueryClient();
   const [configOpen, setConfigOpen] = useState(false);
   const [activeProvider, setActiveProvider] = useState<any>(null);
+  const [configValue, setConfigValue] = useState("");
   const { data: intData, isLoading } = useQuery({
     queryKey: ['integrations'],
     queryFn: () => api<{ items: IntegrationLink[] }>('/api/integrations'),
@@ -24,7 +25,11 @@ export function IntegrationsPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['integrations'] });
       setConfigOpen(false);
+      setConfigValue("");
       toast.success("Integration updated");
+    },
+    onError: () => {
+      toast.error("Failed to update integration");
     }
   });
   const integrations = intData?.items ?? [];
@@ -35,6 +40,16 @@ export function IntegrationsPage() {
     { id: 'salesforce', name: 'Salesforce', description: 'Bi-directional enterprise data synchronization.', icon: Database, color: 'text-sky-600' },
     { id: 'zapier', name: 'Zapier', description: 'Connect PipeStream to 5000+ other applications.', icon: ExternalLink, color: 'text-orange-600' },
   ];
+  const handleSaveConfig = () => {
+    if (!activeProvider) return;
+    mutation.mutate({
+      provider: activeProvider.id,
+      status: 'CONNECTED',
+      config: { 
+        [activeProvider.id === 'slack' ? 'webhook' : 'apiKey']: configValue 
+      }
+    });
+  };
   return (
     <AppLayout container className="bg-slate-50 dark:bg-slate-950">
       <div className="max-w-7xl mx-auto space-y-10">
@@ -75,6 +90,8 @@ export function IntegrationsPage() {
                     onClick={() => {
                       setActiveProvider(provider);
                       setConfigOpen(true);
+                      const current = integrations.find(i => i.provider === provider.id);
+                      setConfigValue(current?.config?.webhook || current?.config?.apiKey || "");
                     }}
                   >
                     Configure
@@ -90,7 +107,7 @@ export function IntegrationsPage() {
               <ShieldCheck className="h-7 w-7 text-primary" />
             </div>
             <div>
-              <h3 className="text-xl font-bold">Developer API</h3>
+              <h3 className="text-xl font-bold text-foreground">Developer API</h3>
               <p className="text-muted-foreground">Build custom internal integrations using our REST API.</p>
             </div>
           </div>
@@ -108,25 +125,20 @@ export function IntegrationsPage() {
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
-            {activeProvider?.id === 'slack' ? (
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Webhook URL</label>
-                <Input placeholder="https://hooks.slack.com/services/..." id="int-webhook" />
-              </div>
-            ) : (
-              <div className="space-y-2">
-                <label className="text-sm font-medium">API Key / Client ID</label>
-                <Input placeholder="Enter your key..." id="int-webhook" />
-              </div>
-            )}
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-foreground">
+                {activeProvider?.id === 'slack' ? 'Webhook URL' : 'API Key / Client ID'}
+              </label>
+              <Input 
+                placeholder={activeProvider?.id === 'slack' ? "https://hooks.slack.com/services/..." : "Enter your key..."} 
+                value={configValue}
+                onChange={(e) => setConfigValue(e.target.value)}
+              />
+            </div>
           </div>
           <DialogFooter>
             <Button
-              onClick={() => mutation.mutate({
-                provider: activeProvider.id,
-                status: 'CONNECTED',
-                config: { webhook: (document.getElementById('int-webhook') as HTMLInputElement).value }
-              })}
+              onClick={handleSaveConfig}
               disabled={mutation.isPending}
             >
               {mutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}

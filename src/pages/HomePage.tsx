@@ -14,13 +14,14 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { useStore } from '@/lib/store';
+import { useShallow } from 'zustand/react/shallow';
 import { toast } from 'sonner';
 export function HomePage() {
   const queryClient = useQueryClient();
   const [isAddDealOpen, setIsAddDealOpen] = useState(false);
   const [selectedDeal, setSelectedDeal] = useState<Deal | null>(null);
   const [viewMode, setViewMode] = useState<'board' | 'list'>('board');
-  const columns = useStore(s => s.columns);
+  const columns = useStore(useShallow(s => s.columns));
   const { data: dealsData } = useQuery({
     queryKey: ['deals'],
     queryFn: () => api<{ items: Deal[] }>('/api/deals'),
@@ -76,7 +77,7 @@ export function HomePage() {
             <div className="flex items-center gap-2">
               <div className="relative hidden md:block">
                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                <input placeholder="Filter deals..." className="pl-8 bg-muted border-none rounded-md h-9 text-sm w-48 focus:ring-1 ring-primary" />
+                <input placeholder="Filter deals..." className="pl-8 bg-muted border-none rounded-md h-9 text-sm w-48 focus:ring-1 ring-primary text-foreground" />
               </div>
               <Button variant="outline" size="sm">
                 <Filter className="h-4 w-4 mr-2" />
@@ -128,8 +129,8 @@ export function HomePage() {
                       </TableRow>
                     ) : (
                       deals.map((deal) => (
-                        <TableRow 
-                          key={deal.id} 
+                        <TableRow
+                          key={deal.id}
                           className="cursor-pointer hover:bg-muted/50 transition-colors"
                           onClick={() => setSelectedDeal(deal)}
                         >

@@ -13,13 +13,13 @@ import {
 } from '@dnd-kit/core';
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { useStore } from '@/lib/store';
+import { useShallow } from 'zustand/react/shallow';
 import { PipelineColumn } from './PipelineColumn';
 import { DealCard } from './DealCard';
 import type { Deal } from '@shared/types';
-
 export function PipelineBoard() {
-  const deals = useStore((s) => s.deals);
-  const columns = useStore((s) => s.columns);
+  const deals = useStore(useShallow((s) => s.deals));
+  const columns = useStore(useShallow((s) => s.columns));
   const moveDeal = useStore((s) => s.moveDeal);
   const [activeDeal, setActiveDeal] = useState<Deal | null>(null);
   const sensors = useSensors(

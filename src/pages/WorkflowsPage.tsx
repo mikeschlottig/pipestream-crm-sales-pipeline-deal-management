@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api-client';
-import type { WorkflowRule } from '@shared/types';
+import type { WorkflowRule, WorkflowTriggerType, WorkflowActionType } from '@shared/types';
 import { Zap, Plus, ArrowRight, Mail, Bell, CheckSquare, MoreHorizontal, Loader2 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import {
@@ -14,6 +14,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
+  DialogDescription,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -21,6 +22,12 @@ import { toast } from 'sonner';
 export function WorkflowsPage() {
   const queryClient = useQueryClient();
   const [isNewOpen, setIsNewOpen] = useState(false);
+  // Controlled form state
+  const [newWorkflow, setNewWorkflow] = useState({
+    name: '',
+    trigger: 'STAGE_CHANGE' as WorkflowTriggerType,
+    action: 'SLACK_NOTIFY' as WorkflowActionType,
+  });
   const { data: wfData, isLoading } = useQuery({
     queryKey: ['workflows'],
     queryFn: () => api<{ items: WorkflowRule[] }>('/api/workflows'),
@@ -30,10 +37,23 @@ export function WorkflowsPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['workflows'] });
       setIsNewOpen(false);
+      setNewWorkflow({ name: '', trigger: 'STAGE_CHANGE', action: 'SLACK_NOTIFY' });
       toast.success("Workflow created");
     }
   });
   const workflows = wfData?.items ?? [];
+  const handleCreate = () => {
+    if (!newWorkflow.name.trim()) {
+      toast.error("Please enter a workflow name");
+      return;
+    }
+    createMutation.mutate({
+      name: newWorkflow.name,
+      trigger: newWorkflow.trigger,
+      actions: [{ type: newWorkflow.action, params: {} }],
+      active: true,
+    });
+  };
   return (
     <AppLayout container className="bg-slate-50 dark:bg-slate-950">
       <div className="max-w-7xl mx-auto space-y-8">
@@ -124,12 +144,19 @@ export function WorkflowsPage() {
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div className="space-y-2">
-              <label className="text-sm font-medium">Name</label>
-              <Input placeholder="e.g. Notify Slack on Win" id="wf-name" />
+              <label className="text-sm font-medium text-foreground">Name</label>
+              <Input 
+                placeholder="e.g. Notify Slack on Win" 
+                value={newWorkflow.name}
+                onChange={(e) => setNewWorkflow(prev => ({ ...prev, name: e.target.value }))}
+              />
             </div>
             <div className="space-y-2">
-              <label className="text-sm font-medium">Trigger Event</label>
-              <Select defaultValue="STAGE_CHANGE">
+              <label className="text-sm font-medium text-foreground">Trigger Event</label>
+              <Select 
+                value={newWorkflow.trigger}
+                onValueChange={(val: WorkflowTriggerType) => setNewWorkflow(prev => ({ ...prev, trigger: val }))}
+              >
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="STAGE_CHANGE">Stage Change</SelectItem>
@@ -139,8 +166,11 @@ export function WorkflowsPage() {
               </Select>
             </div>
             <div className="space-y-2">
-              <label className="text-sm font-medium">Action</label>
-              <Select defaultValue="SLACK_NOTIFY">
+              <label className="text-sm font-medium text-foreground">Action</label>
+              <Select 
+                value={newWorkflow.action}
+                onValueChange={(val: WorkflowActionType) => setNewWorkflow(prev => ({ ...prev, action: val }))}
+              >
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="SLACK_NOTIFY">Slack Notification</SelectItem>
@@ -151,11 +181,7 @@ export function WorkflowsPage() {
             </div>
           </div>
           <DialogFooter>
-            <Button onClick={() => createMutation.mutate({
-              name: (document.getElementById('wf-name') as HTMLInputElement).value,
-              trigger: 'STAGE_CHANGE',
-              actions: [{ type: 'SLACK_NOTIFY', params: {} }]
-            })} disabled={createMutation.isPending}>
+            <Button onClick={handleCreate} disabled={createMutation.isPending}>
               {createMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
               Save Workflow
             </Button>
@@ -169,7 +195,7 @@ function TemplateCard({ title, description }: any) {
   return (
     <Card className="p-4 flex items-center justify-between hover:bg-muted/50 cursor-pointer transition-colors group">
       <div>
-        <p className="font-bold text-sm">{title}</p>
+        <p className="font-bold text-sm text-foreground">{title}</p>
         <p className="text-xs text-muted-foreground">{description}</p>
       </div>
       <Plus className="h-4 w-4 text-muted-foreground group-hover:text-primary" />

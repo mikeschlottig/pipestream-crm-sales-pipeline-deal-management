@@ -23,11 +23,12 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useStore } from '@/lib/store';
 import { useShallow } from 'zustand/react/shallow';
-import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api-client';
 import { Loader2 } from 'lucide-react';
-import type { Deal, Organization, Contact } from '@shared/types';
+import type { Deal } from '@shared/types';
 import { toast } from 'sonner';
+import { SearchSelect } from './SearchSelect';
 const dealSchema = z.object({
   title: z.string().min(3, "Title must be at least 3 characters"),
   value: z.string().min(1).refine((val) => { const num = Number(val); return !isNaN(num) && num >= 0; }, { message: 'Value must be a valid number >= 0' }),
@@ -50,16 +51,6 @@ export function AddDealDialog({ open, onOpenChange }: AddDealDialogProps) {
   const queryClient = useQueryClient();
   const columns = useStore(useShallow((s) => s.columns));
   const addDealAction = useStore((s) => s.addDeal);
-  const { data: orgsData } = useQuery({
-    queryKey: ['organizations'],
-    queryFn: () => api<{ items: Organization[] }>('/api/organizations'),
-  });
-  const { data: contactsData } = useQuery({
-    queryKey: ['contacts'],
-    queryFn: () => api<{ items: Contact[] }>('/api/contacts'),
-  });
-  const organizations = orgsData?.items ?? [];
-  const contacts = contactsData?.items ?? [];
   const form = useForm<FormData>({
     resolver: zodResolver(dealSchema),
     defaultValues: {
@@ -97,7 +88,7 @@ export function AddDealDialog({ open, onOpenChange }: AddDealDialogProps) {
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
           <DialogTitle>Add New Deal</DialogTitle>
-          <DialogDescription>Link your deal to organizations and contacts for better tracking.</DialogDescription>
+          <DialogDescription>Quickly create deals by searching for existing accounts or creating new ones on the fly.</DialogDescription>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
@@ -136,7 +127,7 @@ export function AddDealDialog({ open, onOpenChange }: AddDealDialogProps) {
                     <FormLabel>Stage</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value || undefined}>
                       <FormControl>
-                        <SelectTrigger>
+                        <SelectTrigger className="bg-secondary">
                           <SelectValue placeholder="Select stage" />
                         </SelectTrigger>
                       </FormControl>
@@ -155,20 +146,16 @@ export function AddDealDialog({ open, onOpenChange }: AddDealDialogProps) {
               control={form.control}
               name="orgId"
               render={({ field }) => (
-                <FormItem>
+                <FormItem className="flex flex-col">
                   <FormLabel>Organization</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value || undefined}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select organization" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {organizations.map((org) => (
-                        <SelectItem key={org.id} value={org.id}>{org.name}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <SearchSelect
+                    placeholder="Select or Create Org"
+                    searchUrl="/api/organizations/search"
+                    createUrl="/api/organizations"
+                    value={field.value}
+                    onValueChange={field.onChange}
+                    createPayload={(name) => ({ name, createdAt: Date.now() })}
+                  />
                   <FormMessage />
                 </FormItem>
               )}
@@ -177,26 +164,26 @@ export function AddDealDialog({ open, onOpenChange }: AddDealDialogProps) {
               control={form.control}
               name="contactId"
               render={({ field }) => (
-                <FormItem>
+                <FormItem className="flex flex-col">
                   <FormLabel>Contact Person (Optional)</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value || undefined}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select contact" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {contacts.map((contact) => (
-                        <SelectItem key={contact.id} value={contact.id}>{contact.name}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <SearchSelect
+                    placeholder="Select or Create Contact"
+                    searchUrl="/api/contacts/search"
+                    createUrl="/api/contacts"
+                    value={field.value}
+                    onValueChange={field.onChange}
+                    createPayload={(name) => ({ 
+                      name, 
+                      email: `${name.toLowerCase().replace(/\s/g, '.')}@temp.com`,
+                      createdAt: Date.now() 
+                    })}
+                  />
                   <FormMessage />
                 </FormItem>
               )}
             />
             <DialogFooter className="pt-4">
-              <Button type="submit" disabled={mutation.isPending} className="w-full bg-green-600 hover:bg-green-700 text-white">
+              <Button type="submit" disabled={mutation.isPending} className="w-full bg-green-600 hover:bg-green-700 text-white font-bold h-11">
                 {mutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Create Deal
               </Button>

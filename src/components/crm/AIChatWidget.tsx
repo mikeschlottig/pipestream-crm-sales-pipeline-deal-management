@@ -18,8 +18,11 @@ export function AIChatWidget() {
   const [messages, setMessages] = useState<Message[]>([
     { role: 'assistant', content: "Hello! I'm your PipeStream Sales Assistant. How can I help you optimize your pipeline today?" }
   ]);
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const { data: dealsData } = useQuery({ queryKey: ['deals'], queryFn: () => api<{ items: Deal[] }>('/api/deals') });
+  const bottomRef = useRef<HTMLDivElement>(null);
+  const { data: dealsData } = useQuery({ 
+    queryKey: ['deals'], 
+    queryFn: () => api<{ items: Deal[] }>('/api/deals') 
+  });
   const chatMutation = useMutation({
     mutationFn: (msg: string) => api<{ message: string }>('/api/ai/chat', {
       method: 'POST',
@@ -30,10 +33,10 @@ export function AIChatWidget() {
     }
   });
   useEffect(() => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    if (bottomRef.current) {
+      bottomRef.current.scrollIntoView({ behavior: 'smooth' });
     }
-  }, [messages]);
+  }, [messages, chatMutation.isPending]);
   const handleSend = () => {
     if (!input.trim() || chatMutation.isPending) return;
     const userMsg = input.trim();
@@ -66,8 +69,8 @@ export function AIChatWidget() {
                 <Minimize2 className="h-4 w-4" />
               </Button>
             </div>
-            <ScrollArea className="flex-1 p-4" viewportRef={scrollRef}>
-              <div className="space-y-4">
+            <ScrollArea className="flex-1 p-4">
+              <div className="space-y-4 pb-4">
                 {messages.map((m, i) => (
                   <div key={i} className={cn("flex", m.role === 'user' ? "justify-end" : "justify-start")}>
                     <div className={cn(
@@ -85,6 +88,7 @@ export function AIChatWidget() {
                     </div>
                   </div>
                 )}
+                <div ref={bottomRef} />
               </div>
             </ScrollArea>
             <div className="p-4 border-t bg-muted/30 space-y-4">
@@ -105,9 +109,9 @@ export function AIChatWidget() {
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && handleSend()}
-                  className="bg-background rounded-xl"
+                  className="bg-background rounded-xl h-10"
                 />
-                <Button size="icon" onClick={handleSend} disabled={chatMutation.isPending} className="rounded-xl shrink-0">
+                <Button size="icon" onClick={handleSend} disabled={chatMutation.isPending} className="rounded-xl shrink-0 h-10 w-10">
                   <Send className="h-4 w-4" />
                 </Button>
               </div>

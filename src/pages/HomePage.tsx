@@ -21,6 +21,7 @@ export function HomePage() {
   const [isAddDealOpen, setIsAddDealOpen] = useState(false);
   const [selectedDeal, setSelectedDeal] = useState<Deal | null>(null);
   const [viewMode, setViewMode] = useState<'board' | 'list'>('board');
+  const [filterText, setFilterText] = useState("");
   const columns = useStore(useShallow(s => s.columns));
   const { data: dealsData } = useQuery({
     queryKey: ['deals'],
@@ -44,7 +45,10 @@ export function HomePage() {
       toast.success("Deal deleted");
     }
   });
-  const deals = dealsData?.items ?? [];
+  const rawDeals = dealsData?.items ?? [];
+  const deals = rawDeals.filter(d => 
+    d.title.toLowerCase().includes(filterText.toLowerCase())
+  );
   const totalValue = deals.reduce((sum, d) => sum + d.value, 0);
   return (
     <AppLayout className="bg-slate-50 dark:bg-slate-950 overflow-hidden">
@@ -77,7 +81,12 @@ export function HomePage() {
             <div className="flex items-center gap-2">
               <div className="relative hidden md:block">
                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                <input placeholder="Filter deals..." className="pl-8 bg-muted border-none rounded-md h-9 text-sm w-48 focus:ring-1 ring-primary text-foreground" />
+                <input 
+                  placeholder="Filter deals..." 
+                  className="pl-8 bg-muted border-none rounded-md h-9 text-sm w-48 focus:ring-1 ring-primary text-foreground"
+                  value={filterText}
+                  onChange={(e) => setFilterText(e.target.value)}
+                />
               </div>
               <Button variant="outline" size="sm">
                 <Filter className="h-4 w-4 mr-2" />
@@ -85,7 +94,7 @@ export function HomePage() {
               </Button>
               <Button
                 onClick={() => setIsAddDealOpen(true)}
-                className="bg-green-600 hover:bg-green-700 text-white shadow-sm"
+                className="bg-green-600 hover:bg-green-700 text-white shadow-sm font-bold"
               >
                 <Plus className="h-4 w-4 mr-2" />
                 Deal

@@ -32,6 +32,19 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
   app.delete('/api/deals/:id', async (c) => {
     return ok(c, { deleted: await DealEntity.delete(c.env, c.req.param('id')) });
   });
+  // SEARCH ENDPOINTS
+  app.get('/api/organizations/search', async (c) => {
+    const q = c.req.query('q')?.toLowerCase() || "";
+    const all = await OrganizationEntity.list(c.env, null, 100);
+    const results = all.items.filter(o => o.name.toLowerCase().includes(q)).slice(0, 10);
+    return ok(c, results);
+  });
+  app.get('/api/contacts/search', async (c) => {
+    const q = c.req.query('q')?.toLowerCase() || "";
+    const all = await ContactEntity.list(c.env, null, 100);
+    const results = all.items.filter(o => o.name.toLowerCase().includes(q)).slice(0, 10);
+    return ok(c, results);
+  });
   // BULK OPERATIONS
   app.post('/api/contacts/bulk', async (c) => {
     const { contacts } = await c.req.json();
@@ -39,10 +52,10 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     const results = [];
     for (const data of contacts) {
       if (!data.name || !data.email) continue;
-      const contact = await ContactEntity.create(c.env, { 
-        ...data, 
-        id: crypto.randomUUID(), 
-        createdAt: Date.now() 
+      const contact = await ContactEntity.create(c.env, {
+        ...data,
+        id: crypto.randomUUID(),
+        createdAt: Date.now()
       });
       results.push(contact);
     }
@@ -54,10 +67,10 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     const results = [];
     for (const data of organizations) {
       if (!data.name) continue;
-      const org = await OrganizationEntity.create(c.env, { 
-        ...data, 
-        id: crypto.randomUUID(), 
-        createdAt: Date.now() 
+      const org = await OrganizationEntity.create(c.env, {
+        ...data,
+        id: crypto.randomUUID(),
+        createdAt: Date.now()
       });
       results.push(org);
     }
@@ -68,9 +81,8 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     const { message, context } = await c.req.json();
     const dealCount = context?.deals?.length || 0;
     const totalValue = context?.deals?.reduce((sum: number, d: any) => sum + (d.value || 0), 0) || 0;
-    // Simulated AI Intelligence
     const responses = [
-      `Analyzing your pipeline of ${dealCount} deals (Total: $${totalValue.toLocaleString()}). I suggest focusing on the proposal stages where momentum usually slows.`,
+      `Analyzing your pipeline of ${dealCount} deals (Total: ${totalValue.toLocaleString()}). I suggest focusing on the proposal stages where momentum usually slows.`,
       `You have several deals over $10k in negotiation. Ensure you follow up with the primary stakeholders at these accounts today.`,
       `Based on your activity history, Tuesday mornings are your most productive time for discovery calls. Consider shifting your outbound efforts to that window.`,
       `I've identified 3 deals that haven't had activity in 7 days. These are currently at risk. Shall I draft a follow-up email for you?`

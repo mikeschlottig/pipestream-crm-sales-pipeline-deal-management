@@ -30,7 +30,7 @@ import type { Deal, Organization, Contact } from '@shared/types';
 import { toast } from 'sonner';
 const dealSchema = z.object({
   title: z.string().min(3, "Title must be at least 3 characters"),
-  value: z.string().transform(val => Number(val)).pipe(z.number().min(0, 'Value must be >= 0')),
+  value: z.string().min(1).refine((val) => { const num = Number(val); return !isNaN(num) && num >= 0; }, { message: 'Value must be a valid number >= 0' }),
   orgId: z.string().min(1, "Organization is required"),
   contactId: z.string().optional(),
   stageId: z.string().min(1, "Stage is required"),
@@ -39,7 +39,7 @@ type FormData = {
   title: string;
   value: string;
   orgId: string;
-  contactId: string;
+  contactId?: string;
   stageId: string;
 };
 interface AddDealDialogProps {
@@ -66,7 +66,7 @@ export function AddDealDialog({ open, onOpenChange }: AddDealDialogProps) {
       title: "",
       value: "0",
       orgId: "",
-      contactId: "",
+      contactId: undefined,
       stageId: "lead-in",
     },
   });
@@ -134,7 +134,7 @@ export function AddDealDialog({ open, onOpenChange }: AddDealDialogProps) {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Stage</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value || ""}>
+                    <Select onValueChange={field.onChange} value={field.value || undefined}>
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Select stage" />
@@ -157,7 +157,7 @@ export function AddDealDialog({ open, onOpenChange }: AddDealDialogProps) {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Organization</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value || ""}>
+                  <Select onValueChange={field.onChange} value={field.value || undefined}>
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Select organization" />
@@ -179,7 +179,7 @@ export function AddDealDialog({ open, onOpenChange }: AddDealDialogProps) {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Contact Person (Optional)</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value || ""}>
+                  <Select onValueChange={field.onChange} value={field.value || undefined}>
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Select contact" />

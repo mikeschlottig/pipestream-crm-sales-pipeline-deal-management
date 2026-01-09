@@ -11,7 +11,7 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
   });
   app.post('/api/deals', async (c) => {
     const data = await c.req.json();
-    if (!data.title) return bad(c, 'Title required');
+    if (!data.title || typeof data.value !== 'number' || data.value < 0 || !data.orgId || !data.stageId) return bad(c, 'Title, numeric value >=0, orgId, stageId required');
     const deal = await DealEntity.create(c.env, {
       ...data,
       id: crypto.randomUUID(),
@@ -39,7 +39,7 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
   });
   app.post('/api/activities', async (c) => {
     const data = await c.req.json();
-    if (!data.title || !data.type) return bad(c, 'Title and type required');
+    if (!data.title || !data.type || !data.dueDate || data.dueDate < Date.now()) return bad(c, 'Title, type, future dueDate required');
     const activity = await ActivityEntity.create(c.env, { ...data, id: crypto.randomUUID(), createdAt: Date.now() });
     return ok(c, activity);
   });
@@ -76,10 +76,11 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
   // CONTACTS CRUD
   app.get('/api/contacts', async (c) => {
     await ContactEntity.ensureSeed(c.env);
-    return ok(c, await ContactEntity.list(c.env, c.req.query('cursor')));
+    return ok(c, await ContactEntity.list(c.env, c.req.query('cursor'), 100));
   });
   app.post('/api/contacts', async (c) => {
     const data = await c.req.json();
+    if (!data.name?.trim() || !data.email || !data.email.includes('@')) return bad(c, 'Name (min 2 chars) and valid email required');
     const contact = await ContactEntity.create(c.env, { ...data, id: crypto.randomUUID(), createdAt: Date.now() });
     return ok(c, contact);
   });
@@ -89,10 +90,11 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
   // ORGANIZATIONS CRUD
   app.get('/api/organizations', async (c) => {
     await OrganizationEntity.ensureSeed(c.env);
-    return ok(c, await OrganizationEntity.list(c.env, c.req.query('cursor')));
+    return ok(c, await OrganizationEntity.list(c.env, c.req.query('cursor'), 100));
   });
   app.post('/api/organizations', async (c) => {
     const data = await c.req.json();
+    if (!data.name?.trim()) return bad(c, 'Organization name required');
     const org = await OrganizationEntity.create(c.env, { ...data, id: crypto.randomUUID(), createdAt: Date.now() });
     return ok(c, org);
   });
@@ -109,19 +111,19 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
         timestamp: Date.now() - 3600000,
         read: false
       });
-      return ok(c, await EmailEntity.list(c.env));
+      return ok(c, await EmailEntity.list(c.env, null, 100));
     }
     return ok(c, page);
   });
   // SETTINGS
   app.get('/api/settings', async (c) => {
     const settings = new SettingsEntity(c.env, "global");
-    return ok(c, await settings.getState());
+    return ok(c, await settings.getState() || {});
   });
   // AI INSIGHTS
   app.post('/api/ai/insights', async (c) => {
     const deals = await DealEntity.list(c.env);
-    const total = deals.items.reduce((s,d) => s + d.value, 0);
+    const total = deals.items?.reduce((s,d) => s + (d.value || 0), 0) || 0;
     const aiResponse = `Based on your current pipeline with a total value of ${total.toLocaleString()}:
 1. **High Value Focus**: Your enterprise deals are concentrated in "Proposal Sent".
 2. **Recommendation**: Automate follow-ups for deals stagnant for >3 days in "Lead In".

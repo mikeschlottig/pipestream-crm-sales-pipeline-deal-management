@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Sparkles, X, Send, Loader2, Minimize2, MessageSquare } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -19,17 +19,25 @@ export function AIChatWidget() {
     { role: 'assistant', content: "Hello! I'm your PipeStream Sales Assistant. How can I help you optimize your pipeline today?" }
   ]);
   const bottomRef = useRef<HTMLDivElement>(null);
-  const { data: dealsData } = useQuery({ 
-    queryKey: ['deals'], 
-    queryFn: () => api<{ items: Deal[] }>('/api/deals') 
+  // Fetch deals for context
+  const { data: dealsData } = useQuery({
+    queryKey: ['deals'],
+    queryFn: () => api<{ items: Deal[] }>('/api/deals'),
+    staleTime: 30000,
   });
   const chatMutation = useMutation({
     mutationFn: (msg: string) => api<{ message: string }>('/api/ai/chat', {
       method: 'POST',
-      body: JSON.stringify({ message: msg, context: { deals: dealsData?.items } })
+      body: JSON.stringify({ 
+        message: msg, 
+        context: { deals: dealsData?.items ?? [] } 
+      })
     }),
     onSuccess: (data) => {
       setMessages(prev => [...prev, { role: 'assistant', content: data.message }]);
+    },
+    onError: () => {
+      setMessages(prev => [...prev, { role: 'assistant', content: "I'm having trouble connecting to the sales brain right now. Please try again." }]);
     }
   });
   useEffect(() => {
@@ -37,13 +45,13 @@ export function AIChatWidget() {
       bottomRef.current.scrollIntoView({ behavior: 'smooth' });
     }
   }, [messages, chatMutation.isPending]);
-  const handleSend = () => {
-    if (!input.trim() || chatMutation.isPending) return;
-    const userMsg = input.trim();
-    setMessages(prev => [...prev, { role: 'user', content: userMsg }]);
+  const handleSend = useCallback(() => {
+    const trimmedInput = input.trim();
+    if (!trimmedInput || chatMutation.isPending) return;
+    setMessages(prev => [...prev, { role: 'user', content: trimmedInput }]);
     setInput("");
-    chatMutation.mutate(userMsg);
-  };
+    chatMutation.mutate(trimmedInput);
+  }, [input, chatMutation]);
   const quickPrompts = [
     "Analyze pipeline risks",
     "Forecast Q4 wins",
@@ -55,9 +63,9 @@ export function AIChatWidget() {
       <AnimatePresence>
         {isOpen && (
           <motion.div
-            initial={{ opacity: 0, y: 20, scale: 0.9 }}
+            initial={{ opacity: 0, y: 20, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 20, scale: 0.9 }}
+            exit={{ opacity: 0, y: 20, scale: 0.95 }}
             className="w-[380px] h-[520px] bg-card border rounded-2xl shadow-2xl flex flex-col overflow-hidden"
           >
             <div className="p-4 border-b bg-gradient-to-r from-indigo-600 to-purple-600 text-white flex items-center justify-between">
@@ -65,7 +73,12 @@ export function AIChatWidget() {
                 <Sparkles className="h-5 w-5" />
                 <span className="font-bold">AI Assistant</span>
               </div>
-              <Button variant="ghost" size="icon" onClick={() => setIsOpen(false)} className="text-white hover:bg-white/20 h-8 w-8">
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                onClick={() => setIsOpen(false)} 
+                className="text-white hover:bg-white/20 h-8 w-8"
+              >
                 <Minimize2 className="h-4 w-4" />
               </Button>
             </div>
@@ -96,7 +109,7 @@ export function AIChatWidget() {
                 {quickPrompts.map(p => (
                   <button
                     key={p}
-                    onClick={() => { setInput(p); handleSend(); }}
+                    onClick={() => { setInput(p); setTimeout(() => handleSend(), 0); }}
                     className="text-[10px] px-2 py-1 bg-background border rounded-full hover:bg-accent transition-colors"
                   >
                     {p}
@@ -111,7 +124,12 @@ export function AIChatWidget() {
                   onKeyDown={(e) => e.key === 'Enter' && handleSend()}
                   className="bg-background rounded-xl h-10"
                 />
-                <Button size="icon" onClick={handleSend} disabled={chatMutation.isPending} className="rounded-xl shrink-0 h-10 w-10">
+                <Button 
+                  size="icon" 
+                  onClick={handleSend} 
+                  disabled={chatMutation.isPending} 
+                  className="rounded-xl shrink-0 h-10 w-10"
+                >
                   <Send className="h-4 w-4" />
                 </Button>
               </div>
@@ -126,6 +144,7 @@ export function AIChatWidget() {
           isOpen ? "bg-destructive hover:bg-destructive" : "bg-gradient-to-r from-indigo-600 to-purple-600 hover:shadow-indigo-500/30"
         )}
         onClick={() => setIsOpen(!isOpen)}
+        aria-label="AI Assistant"
       >
         {isOpen ? <X className="h-6 w-6" /> : <MessageSquare className="h-6 w-6" />}
       </Button>

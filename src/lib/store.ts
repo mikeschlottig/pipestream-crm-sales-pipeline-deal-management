@@ -6,6 +6,7 @@ export type Column = Stage;
 interface PipelineState {
   deals: Deal[];
   columns: Column[];
+  // Actions
   setDeals: (deals: Deal[]) => void;
   setColumns: (columns: Column[]) => void;
   addDeal: (deal: Deal) => void;
@@ -38,6 +39,23 @@ export const useStore = create<PipelineState>()(
         deals: state.deals.filter((d) => d.id !== dealId)
       })),
     }),
-    { name: 'pipestream-storage' }
+    { 
+      name: 'pipestream-storage',
+      // Ensure we only persist data, not actions if they were complex
+      partialize: (state) => ({ deals: state.deals, columns: state.columns }),
+    }
   )
 );
+/**
+ * HIGH-PERFORMANCE SELECTORS
+ * These follow the s => s.primitive pattern to minimize re-renders.
+ */
+export const useDeals = () => useStore((s) => s.deals);
+export const useColumns = () => useStore((s) => s.columns);
+export const useDealsCount = () => useStore((s) => s.deals.length);
+export const usePipelineValue = () => useStore((s) => s.deals.reduce((acc, d) => acc + d.value, 0));
+// Actions
+export const useAddDeal = () => useStore((s) => s.addDeal);
+export const useMoveDeal = () => useStore((s) => s.moveDeal);
+export const useDeleteDeal = () => useStore((s) => s.deleteDeal);
+export const useSetDeals = () => useStore((s) => s.setDeals);

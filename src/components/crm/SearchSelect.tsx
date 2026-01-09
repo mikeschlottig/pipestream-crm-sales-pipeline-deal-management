@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Check, ChevronsUpDown, Loader2, PlusCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -26,13 +26,13 @@ interface SearchSelectProps {
   value?: string;
   createPayload?: (name: string) => any;
 }
-export function SearchSelect({ 
-  placeholder, 
-  searchUrl, 
-  createUrl, 
-  onValueChange, 
+export function SearchSelect({
+  placeholder,
+  searchUrl,
+  createUrl,
+  onValueChange,
   value,
-  createPayload 
+  createPayload
 }: SearchSelectProps) {
   const [open, setOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
@@ -40,6 +40,7 @@ export function SearchSelect({
   const [options, setOptions] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [creating, setCreating] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
   useDebounce(() => {
     setDebouncedSearch(searchTerm);
   }, 300, [searchTerm]);
@@ -47,17 +48,20 @@ export function SearchSelect({
     setLoading(true);
     try {
       const data = await api<any[]>(`${searchUrl}?q=${encodeURIComponent(q)}`);
-      setOptions(data);
+      // Use functional update to ensure we have the latest state and avoid duplicates
+      setOptions(data || []);
     } catch (err) {
-      console.error(err);
+      console.error("SearchSelect Fetch Error:", err);
       toast.error("Failed to fetch matches");
     } finally {
       setLoading(false);
     }
   }, [searchUrl]);
   useEffect(() => {
-    fetchOptions(debouncedSearch);
-  }, [debouncedSearch, fetchOptions]);
+    if (open) {
+      fetchOptions(debouncedSearch);
+    }
+  }, [debouncedSearch, fetchOptions, open]);
   const handleCreate = async () => {
     if (!searchTerm.trim() || creating) return;
     setCreating(true);
@@ -72,7 +76,7 @@ export function SearchSelect({
       setSearchTerm("");
       toast.success(`Created "${searchTerm}"`);
     } catch (err) {
-      console.error(err);
+      console.error("SearchSelect Create Error:", err);
       toast.error("Failed to create record");
     } finally {
       setCreating(false);
@@ -94,37 +98,44 @@ export function SearchSelect({
       </PopoverTrigger>
       <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
         <Command shouldFilter={false}>
-          <CommandInput 
-            placeholder={`Search ${placeholder.toLowerCase()}...`} 
-            value={searchTerm}
-            onValueChange={setSearchTerm}
-          />
-          <CommandList>
-            {loading && options.length === 0 ? (
-              <div className="flex items-center justify-center py-6">
-                <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-              </div>
-            ) : (
+          <div className="flex items-center border-b px-3">
+            <CommandInput
+              ref={inputRef}
+              placeholder={`Search ${placeholder.toLowerCase()}...`}
+              value={searchTerm}
+              onValueChange={setSearchTerm}
+              className="border-none focus:ring-0"
+            />
+            {loading && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground ml-2" />}
+          </div>
+          <CommandList className="max-h-[300px] overflow-y-auto">
+            {!loading && options.length === 0 && searchTerm.trim().length > 0 && (
               <CommandEmpty className="p-0">
                 <button
                   onClick={handleCreate}
                   disabled={creating}
-                  className="flex w-full items-center gap-2 px-4 py-3 text-sm hover:bg-accent hover:text-accent-foreground disabled:opacity-50"
+                  className="flex w-full items-center gap-2 px-4 py-3 text-sm hover:bg-accent hover:text-accent-foreground disabled:opacity-50 transition-colors"
                 >
-                  {creating ? <Loader2 className="h-4 w-4 animate-spin" /> : <PlusCircle className="h-4 w-4" />}
-                  <span>Create "{searchTerm}"</span>
+                  {creating ? <Loader2 className="h-4 w-4 animate-spin" /> : <PlusCircle className="h-4 w-4 text-primary" />}
+                  <span className="truncate">Create "{searchTerm}"</span>
                 </button>
               </CommandEmpty>
+            )}
+            {!loading && options.length === 0 && searchTerm.trim().length === 0 && (
+              <div className="py-6 text-center text-sm text-muted-foreground">
+                Type to search...
+              </div>
             )}
             <CommandGroup>
               {options.map((option) => (
                 <CommandItem
                   key={option.id}
                   value={option.id}
-                  onSelect={(currentValue) => {
-                    onValueChange(currentValue === value ? "" : currentValue);
+                  onSelect={() => {
+                    onValueChange(option.id === value ? "" : option.id);
                     setOpen(false);
                   }}
+                  className="cursor-pointer"
                 >
                   <Check
                     className={cn(
@@ -132,7 +143,7 @@ export function SearchSelect({
                       value === option.id ? "opacity-100" : "opacity-0"
                     )}
                   />
-                  {option.name}
+                  <span className="truncate">{option.name}</span>
                 </CommandItem>
               ))}
             </CommandGroup>

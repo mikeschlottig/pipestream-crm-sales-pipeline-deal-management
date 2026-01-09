@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { PipelineBoard } from '@/components/crm/PipelineBoard';
 import { AddDealDialog } from '@/components/crm/AddDealDialog';
@@ -23,7 +23,7 @@ export function HomePage() {
   const [viewMode, setViewMode] = useState<'board' | 'list'>('board');
   const [filterText, setFilterText] = useState("");
   const columns = useStore(useShallow(s => s.columns));
-  const { data: dealsData } = useQuery({
+  const { data: dealsData, isLoading } = useQuery({
     queryKey: ['deals'],
     queryFn: () => api<{ items: Deal[] }>('/api/deals'),
   });
@@ -45,15 +45,21 @@ export function HomePage() {
       toast.success("Deal deleted");
     }
   });
-  const rawDeals = dealsData?.items ?? [];
-  const deals = rawDeals.filter(d => 
-    d.title.toLowerCase().includes(filterText.toLowerCase())
-  );
-  const totalValue = deals.reduce((sum, d) => sum + d.value, 0);
+  const deals = useMemo(() => {
+    const rawDeals = dealsData?.items ?? [];
+    if (!filterText) return rawDeals;
+    return rawDeals.filter(d =>
+      d.title.toLowerCase().includes(filterText.toLowerCase())
+    );
+  }, [dealsData, filterText]);
+  const totalValue = useMemo(() => 
+    deals.reduce((sum, d) => sum + d.value, 0), 
+  [deals]);
+  const handleOpenAddDeal = useCallback(() => setIsAddDealOpen(true), []);
   return (
     <AppLayout className="bg-slate-50 dark:bg-slate-950 overflow-hidden">
       <div className="flex flex-col h-screen overflow-hidden">
-        <header className="bg-background border-b px-6 py-4 shrink-0">
+        <header className="bg-background border-b px-6 py-4 shrink-0 shadow-sm z-10">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-4">
               <h1 className="text-xl font-bold text-foreground">Pipeline</h1>
@@ -62,7 +68,7 @@ export function HomePage() {
                   variant="ghost"
                   size="sm"
                   onClick={() => setViewMode('board')}
-                  className={cn("h-7 px-3", viewMode === 'board' ? "bg-background shadow-sm" : "text-muted-foreground")}
+                  className={cn("h-7 px-3 transition-all", viewMode === 'board' ? "bg-background shadow-sm font-semibold" : "text-muted-foreground")}
                 >
                   <LayoutGrid className="h-4 w-4 mr-2" />
                   Board
@@ -71,7 +77,7 @@ export function HomePage() {
                   variant="ghost"
                   size="sm"
                   onClick={() => setViewMode('list')}
-                  className={cn("h-7 px-3", viewMode === 'list' ? "bg-background shadow-sm" : "text-muted-foreground")}
+                  className={cn("h-7 px-3 transition-all", viewMode === 'list' ? "bg-background shadow-sm font-semibold" : "text-muted-foreground")}
                 >
                   <List className="h-4 w-4 mr-2" />
                   List
@@ -81,19 +87,19 @@ export function HomePage() {
             <div className="flex items-center gap-2">
               <div className="relative hidden md:block">
                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                <input 
-                  placeholder="Filter deals..." 
-                  className="pl-8 bg-muted border-none rounded-md h-9 text-sm w-48 focus:ring-1 ring-primary text-foreground"
+                <input
+                  placeholder="Filter deals..."
+                  className="pl-8 bg-muted border-none rounded-md h-9 text-sm w-48 focus:ring-1 ring-primary text-foreground transition-all focus:w-64"
                   value={filterText}
                   onChange={(e) => setFilterText(e.target.value)}
                 />
               </div>
-              <Button variant="outline" size="sm">
+              <Button variant="outline" size="sm" className="hidden sm:flex">
                 <Filter className="h-4 w-4 mr-2" />
                 Filters
               </Button>
               <Button
-                onClick={() => setIsAddDealOpen(true)}
+                onClick={handleOpenAddDeal}
                 className="bg-green-600 hover:bg-green-700 text-white shadow-sm font-bold"
               >
                 <Plus className="h-4 w-4 mr-2" />
@@ -103,22 +109,29 @@ export function HomePage() {
           </div>
           <div className="flex items-center gap-6 text-sm text-muted-foreground">
             <div className="flex flex-col">
-              <span className="text-2xs uppercase font-bold tracking-wider opacity-60">Pipeline Value</span>
-              <span className="text-foreground font-bold text-lg">${totalValue.toLocaleString()}</span>
+              <span className="text-[10px] uppercase font-bold tracking-wider opacity-60">Pipeline Value</span>
+              <span className="text-foreground font-bold text-lg leading-tight">${totalValue.toLocaleString()}</span>
             </div>
             <Separator orientation="vertical" className="h-8" />
             <div className="flex flex-col">
-              <span className="text-2xs uppercase font-bold tracking-wider opacity-60">Total Deals</span>
-              <span className="text-foreground font-bold text-lg">{deals.length}</span>
+              <span className="text-[10px] uppercase font-bold tracking-wider opacity-60">Total Deals</span>
+              <span className="text-foreground font-bold text-lg leading-tight">{deals.length}</span>
             </div>
           </div>
         </header>
-        <main className="flex-1 overflow-hidden">
-          {viewMode === 'board' ? (
+        <main className="flex-1 overflow-hidden relative">
+          {isLoading ? (
+            <div className="absolute inset-0 flex items-center justify-center bg-background/50 backdrop-blur-sm z-50">
+              <div className="flex flex-col items-center gap-2">
+                <div className="h-8 w-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+                <p className="text-sm font-medium text-muted-foreground">Loading Pipeline...</p>
+              </div>
+            </div>
+          ) : viewMode === 'board' ? (
             <PipelineBoard />
           ) : (
             <div className="p-6 overflow-auto h-full max-w-7xl mx-auto">
-              <div className="rounded-lg border bg-card shadow-sm">
+              <div className="rounded-xl border bg-card shadow-soft overflow-hidden">
                 <Table>
                   <TableHeader className="bg-muted/30">
                     <TableRow>
@@ -133,7 +146,10 @@ export function HomePage() {
                     {deals.length === 0 ? (
                       <TableRow>
                         <TableCell colSpan={5} className="text-center py-20 text-muted-foreground">
-                          No deals found. Create one to get started!
+                          <div className="flex flex-col items-center gap-2">
+                            <Search className="h-10 w-10 opacity-20" />
+                            <p>No deals found. Try a different filter or create one!</p>
+                          </div>
                         </TableCell>
                       </TableRow>
                     ) : (
@@ -144,21 +160,22 @@ export function HomePage() {
                           onClick={() => setSelectedDeal(deal)}
                         >
                           <TableCell className="font-semibold">{deal.title}</TableCell>
-                          <TableCell className="text-green-600 font-bold">${deal.value.toLocaleString()}</TableCell>
+                          <TableCell className="text-green-600 font-bold font-mono">${deal.value.toLocaleString()}</TableCell>
                           <TableCell>
-                            <Badge variant="outline">
+                            <Badge variant="outline" className="font-medium">
                               {columns.find(c => c.id === deal.stageId)?.title || deal.stageId}
                             </Badge>
                           </TableCell>
                           <TableCell>
                             <Badge className={cn(
+                              "font-bold uppercase tracking-wider text-[10px] px-2 py-0.5",
                               deal.status === 'won' ? "bg-green-100 text-green-700 border-green-200" :
-                              deal.status === 'lost' ? "bg-red-100 text-red-700 border-red-200" : "bg-muted text-muted-foreground"
+                              deal.status === 'lost' ? "bg-red-100 text-red-700 border-red-200" : "bg-blue-50 text-blue-700 border-blue-100"
                             )} variant="secondary">
-                              {deal.status.toUpperCase()}
+                              {deal.status}
                             </Badge>
                           </TableCell>
-                          <TableCell className="text-right text-muted-foreground">
+                          <TableCell className="text-right text-muted-foreground text-xs font-medium">
                             {new Date(deal.createdAt).toLocaleDateString()}
                           </TableCell>
                         </TableRow>

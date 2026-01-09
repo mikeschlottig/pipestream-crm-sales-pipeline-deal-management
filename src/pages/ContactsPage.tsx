@@ -2,41 +2,23 @@ import React, { useState } from 'react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow
-} from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
-import { Plus, User, Building2 } from "lucide-react";
+import { Plus, User, Building2, Search, Mail, Phone, MoreVertical, Trash2, Edit, FileUp } from "lucide-react";
 import { AddContactDialog } from '@/components/crm/AddContactDialog';
 import { AddOrganizationDialog } from '@/components/crm/AddOrganizationDialog';
-import {
-  Search,
-  Mail,
-  Phone,
-  MoreVertical,
-  Trash2,
-  Edit
-} from "lucide-react";
+import { ImportContactsDialog } from '@/components/crm/ImportContactsDialog';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api-client';
 import type { Contact, Organization } from '@shared/types';
 import { format } from 'date-fns';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { toast } from 'sonner';
 export function ContactsPage() {
   const queryClient = useQueryClient();
   const [addContactOpen, setAddContactOpen] = useState(false);
   const [addOrgOpen, setAddOrgOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [search, setSearch] = useState('');
   const { data: contactsData, isLoading: loadingContacts } = useQuery({
     queryKey: ['contacts'],
@@ -53,8 +35,8 @@ export function ContactsPage() {
       toast.success("Contact deleted");
     }
   });
-  const contacts = (contactsData?.items ?? []).filter(c => 
-    c.name.toLowerCase().includes(search.toLowerCase()) || 
+  const contacts = (contactsData?.items ?? []).filter(c =>
+    c.name.toLowerCase().includes(search.toLowerCase()) ||
     c.email.toLowerCase().includes(search.toLowerCase())
   );
   const organizations = (orgsData?.items ?? []).filter(o =>
@@ -79,17 +61,13 @@ export function ContactsPage() {
               />
             </div>
             <div className="flex gap-2">
-              <Button
-                onClick={() => setAddContactOpen(true)}
-                className="bg-primary text-primary-foreground flex items-center gap-2"
-              >
+              <Button variant="outline" onClick={() => setImportOpen(true)} className="flex items-center gap-2">
+                <FileUp className="h-4 w-4" /> Import
+              </Button>
+              <Button onClick={() => setAddContactOpen(true)} className="bg-primary text-primary-foreground flex items-center gap-2">
                 <User className="h-4 w-4" /> Person
               </Button>
-              <Button
-                variant="outline"
-                onClick={() => setAddOrgOpen(true)}
-                className="flex items-center gap-2"
-              >
+              <Button variant="outline" onClick={() => setAddOrgOpen(true)} className="flex items-center gap-2">
                 <Building2 className="h-4 w-4" /> Org
               </Button>
             </div>
@@ -140,10 +118,7 @@ export function ContactsPage() {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                           <DropdownMenuItem><Edit className="h-4 w-4 mr-2" /> Edit</DropdownMenuItem>
-                          <DropdownMenuItem 
-                            onClick={() => deleteContactMutation.mutate(c.id)}
-                            className="text-destructive"
-                          >
+                          <DropdownMenuItem onClick={() => deleteContactMutation.mutate(c.id)} className="text-destructive">
                             <Trash2 className="h-4 w-4 mr-2" /> Delete
                           </DropdownMenuItem>
                         </DropdownMenuContent>
@@ -198,14 +173,9 @@ export function ContactsPage() {
           </TabsContent>
         </Tabs>
       </div>
-      <AddContactDialog
-        open={addContactOpen}
-        onOpenChange={setAddContactOpen}
-      />
-      <AddOrganizationDialog
-        open={addOrgOpen}
-        onOpenChange={setAddOrgOpen}
-      />
+      <AddContactDialog open={addContactOpen} onOpenChange={setAddContactOpen} />
+      <AddOrganizationDialog open={addOrgOpen} onOpenChange={setAddOrgOpen} />
+      <ImportContactsDialog open={importOpen} onOpenChange={setImportOpen} />
     </AppLayout>
   );
 }

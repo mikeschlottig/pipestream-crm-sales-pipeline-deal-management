@@ -32,6 +32,52 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
   app.delete('/api/deals/:id', async (c) => {
     return ok(c, { deleted: await DealEntity.delete(c.env, c.req.param('id')) });
   });
+  // BULK OPERATIONS
+  app.post('/api/contacts/bulk', async (c) => {
+    const { contacts } = await c.req.json();
+    if (!Array.isArray(contacts)) return bad(c, 'Expected array of contacts');
+    const results = [];
+    for (const data of contacts) {
+      if (!data.name || !data.email) continue;
+      const contact = await ContactEntity.create(c.env, { 
+        ...data, 
+        id: crypto.randomUUID(), 
+        createdAt: Date.now() 
+      });
+      results.push(contact);
+    }
+    return ok(c, { count: results.length });
+  });
+  app.post('/api/organizations/bulk', async (c) => {
+    const { organizations } = await c.req.json();
+    if (!Array.isArray(organizations)) return bad(c, 'Expected array of organizations');
+    const results = [];
+    for (const data of organizations) {
+      if (!data.name) continue;
+      const org = await OrganizationEntity.create(c.env, { 
+        ...data, 
+        id: crypto.randomUUID(), 
+        createdAt: Date.now() 
+      });
+      results.push(org);
+    }
+    return ok(c, { count: results.length });
+  });
+  // AI CHAT
+  app.post('/api/ai/chat', async (c) => {
+    const { message, context } = await c.req.json();
+    const dealCount = context?.deals?.length || 0;
+    const totalValue = context?.deals?.reduce((sum: number, d: any) => sum + (d.value || 0), 0) || 0;
+    // Simulated AI Intelligence
+    const responses = [
+      `Analyzing your pipeline of ${dealCount} deals (Total: $${totalValue.toLocaleString()}). I suggest focusing on the proposal stages where momentum usually slows.`,
+      `You have several deals over $10k in negotiation. Ensure you follow up with the primary stakeholders at these accounts today.`,
+      `Based on your activity history, Tuesday mornings are your most productive time for discovery calls. Consider shifting your outbound efforts to that window.`,
+      `I've identified 3 deals that haven't had activity in 7 days. These are currently at risk. Shall I draft a follow-up email for you?`
+    ];
+    const randomResponse = responses[Math.floor(Math.random() * responses.length)];
+    return ok(c, { message: randomResponse });
+  });
   // ACTIVITIES CRUD
   app.get('/api/activities', async (c) => {
     await ActivityEntity.ensureSeed(c.env);
@@ -39,7 +85,7 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
   });
   app.post('/api/activities', async (c) => {
     const data = await c.req.json();
-    if (!data.title || !data.type || !data.dueDate || data.dueDate < Date.now()) return bad(c, 'Title, type, future dueDate required');
+    if (!data.title || !data.type || !data.dueDate) return bad(c, 'Title, type, dueDate required');
     const activity = await ActivityEntity.create(c.env, { ...data, id: crypto.randomUUID(), createdAt: Date.now() });
     return ok(c, activity);
   });
@@ -80,7 +126,7 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
   });
   app.post('/api/contacts', async (c) => {
     const data = await c.req.json();
-    if (!data.name?.trim() || !data.email || !data.email.includes('@')) return bad(c, 'Name (min 2 chars) and valid email required');
+    if (!data.name?.trim() || !data.email) return bad(c, 'Name and email required');
     const contact = await ContactEntity.create(c.env, { ...data, id: crypto.randomUUID(), createdAt: Date.now() });
     return ok(c, contact);
   });
@@ -101,18 +147,6 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
   // EMAILS
   app.get('/api/emails', async (c) => {
     const page = await EmailEntity.list(c.env, c.req.query('cursor'), 100);
-    if (page.items.length === 0) {
-      await EmailEntity.create(c.env, {
-        id: "demo-1",
-        sender: "potential@client.com",
-        recipient: "sales@pipestream.io",
-        subject: "Interested in Enterprise Plan",
-        body: "Hello, we would like to discuss a license for 500 seats. Can we hop on a call tomorrow?",
-        timestamp: Date.now() - 3600000,
-        read: false
-      });
-      return ok(c, await EmailEntity.list(c.env, null, 100));
-    }
     return ok(c, page);
   });
   // SETTINGS

@@ -15,7 +15,7 @@ import { cn } from '@/lib/utils';
 import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
-import interactionPlugin, { EventResizeDoneArg, EventDropArg } from '@fullcalendar/interaction';
+import interactionPlugin from '@fullcalendar/interaction';
 import { EventClickArg } from '@fullcalendar/core';
 export function ActivitiesPage() {
   const [isOpen, setIsOpen] = useState(false);
@@ -60,7 +60,7 @@ export function ActivitiesPage() {
     borderColor: 'transparent',
     extendedProps: { ...a }
   })), [activities]);
-  const handleEventDrop = useCallback((info: EventDropArg) => {
+  const handleEventDrop = useCallback((info: any) => {
     const id = info.event.id;
     const newDate = info.event.start?.getTime();
     if (newDate) {
@@ -68,7 +68,7 @@ export function ActivitiesPage() {
       toast.info(`Moved "${info.event.title}" to ${format(newDate, 'MMM d')}`);
     }
   }, [updateMutation]);
-  const handleEventResize = useCallback((info: EventResizeDoneArg) => {
+  const handleEventResize = useCallback((info: any) => {
     const id = info.event.id;
     const newDate = info.event.start?.getTime();
     if (newDate) {

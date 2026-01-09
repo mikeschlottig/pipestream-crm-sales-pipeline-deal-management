@@ -6,10 +6,11 @@ import {
   BarChart3,
   Mail,
   Settings,
-  Search,
   Zap,
   Layers,
-  FileBarChart
+  FileBarChart,
+  LogOut,
+  UserCircle
 } from "lucide-react";
 import {
   Sidebar,
@@ -20,11 +21,12 @@ import {
   SidebarMenu,
   SidebarMenuItem,
   SidebarMenuButton,
-  SidebarInput,
   SidebarGroupLabel,
 } from "@/components/ui/sidebar";
 import { cn } from "@/lib/utils";
 import { NavLink } from "react-router-dom";
+import { SearchCommand } from "./SearchCommand";
+import { Separator } from "@/components/ui/separator";
 export function AppSidebar(): JSX.Element {
   const primaryMenu = [
     { icon: Kanban, label: "Deals", path: "/" },
@@ -52,10 +54,7 @@ export function AppSidebar(): JSX.Element {
       </SidebarHeader>
       <SidebarContent>
         <div className="px-3 mb-4 group-data-[collapsible=icon]:hidden">
-          <div className="relative">
-            <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-            <SidebarInput placeholder="Quick search..." className="pl-8 bg-muted/50 border-none h-9" />
-          </div>
+          <SearchCommand />
         </div>
         <SidebarGroup>
           <SidebarGroupLabel className="group-data-[collapsible=icon]:hidden">Sales</SidebarGroupLabel>
@@ -121,6 +120,19 @@ export function AppSidebar(): JSX.Element {
                 <span>Settings</span>
               </SidebarMenuButton>
             </NavLink>
+          </SidebarMenuItem>
+          <Separator className="my-2" />
+          <SidebarMenuItem>
+            <SidebarMenuButton className="h-12 w-full px-2 hover:bg-muted transition-colors">
+              <div className="flex items-center gap-3 w-full">
+                <UserCircle className="h-5 w-5 text-muted-foreground" />
+                <div className="flex flex-col text-left group-data-[collapsible=icon]:hidden">
+                  <span className="text-sm font-medium">Alex Rivera</span>
+                  <span className="text-xs text-muted-foreground">Admin</span>
+                </div>
+                <LogOut className="h-4 w-4 ml-auto text-muted-foreground group-data-[collapsible=icon]:hidden" />
+              </div>
+            </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>

@@ -1,17 +1,31 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api-client';
 import type { IntegrationLink } from '@shared/types';
-import { Slack, Calendar, Cloud, Database, ExternalLink, Globe, ShieldCheck } from 'lucide-react';
+import { Slack, Calendar, Cloud, Database, ExternalLink, Globe, ShieldCheck, Loader2 } from 'lucide-react';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { toast } from 'sonner';
 export function IntegrationsPage() {
+  const queryClient = useQueryClient();
+  const [configOpen, setConfigOpen] = useState(false);
+  const [activeProvider, setActiveProvider] = useState<any>(null);
   const { data: intData, isLoading } = useQuery({
     queryKey: ['integrations'],
     queryFn: () => api<{ items: IntegrationLink[] }>('/api/integrations'),
+  });
+  const mutation = useMutation({
+    mutationFn: (data: any) => api('/api/integrations', { method: 'POST', body: JSON.stringify(data) }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['integrations'] });
+      setConfigOpen(false);
+      toast.success("Integration updated");
+    }
   });
   const integrations = intData?.items ?? [];
   const providers = [
@@ -54,7 +68,15 @@ export function IntegrationsPage() {
                     <Switch checked={isConnected} />
                     <span className="text-xs font-medium text-muted-foreground">Enabled</span>
                   </div>
-                  <Button variant="ghost" size="sm" className="text-primary hover:text-primary hover:bg-primary/5">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-primary hover:text-primary hover:bg-primary/5"
+                    onClick={() => {
+                      setActiveProvider(provider);
+                      setConfigOpen(true);
+                    }}
+                  >
                     Configure
                   </Button>
                 </CardFooter>
@@ -77,6 +99,42 @@ export function IntegrationsPage() {
           </Button>
         </section>
       </div>
+      <Dialog open={configOpen} onOpenChange={setConfigOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Configure {activeProvider?.name}</DialogTitle>
+            <DialogDescription>
+              Provide the necessary credentials to link PipeStream with {activeProvider?.name}.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            {activeProvider?.id === 'slack' ? (
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Webhook URL</label>
+                <Input placeholder="https://hooks.slack.com/services/..." id="int-webhook" />
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <label className="text-sm font-medium">API Key / Client ID</label>
+                <Input placeholder="Enter your key..." id="int-webhook" />
+              </div>
+            )}
+          </div>
+          <DialogFooter>
+            <Button
+              onClick={() => mutation.mutate({
+                provider: activeProvider.id,
+                status: 'CONNECTED',
+                config: { webhook: (document.getElementById('int-webhook') as HTMLInputElement).value }
+              })}
+              disabled={mutation.isPending}
+            >
+              {mutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+              Save Configuration
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </AppLayout>
   );
 }

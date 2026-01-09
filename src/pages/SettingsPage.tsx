@@ -6,9 +6,11 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
-import { Mail, CheckCircle2, AlertCircle, RefreshCw, Plus } from 'lucide-react';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Mail, CheckCircle2, User, Globe, Bell, Plus, Save } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api-client';
+import { Separator } from '@/components/ui/separator';
 export function SettingsPage() {
   const { data: settings } = useQuery({
     queryKey: ['settings'],
@@ -17,13 +19,52 @@ export function SettingsPage() {
   const emails = settings?.connectedEmails ?? [];
   return (
     <AppLayout container className="bg-slate-50 dark:bg-slate-950">
-      <div className="max-w-4xl mx-auto space-y-8">
+      <div className="max-w-4xl mx-auto space-y-12 py-8">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
-          <p className="text-muted-foreground">Configure your CRM and sales channels.</p>
+          <h1 className="text-4xl font-extrabold tracking-tight">Settings</h1>
+          <p className="text-muted-foreground mt-2">Manage your account, pipeline preferences, and connections.</p>
         </div>
         <section className="space-y-6">
-          <Card>
+          <Card className="shadow-soft">
+            <CardHeader>
+              <CardTitle>Profile Information</CardTitle>
+              <CardDescription>Update your personal details and how you appear to the team.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="flex items-center gap-6 pb-6 border-b">
+                <Avatar className="h-20 w-20">
+                  <AvatarImage src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=100&h=100&q=80" />
+                  <AvatarFallback><User /></AvatarFallback>
+                </Avatar>
+                <div className="space-y-2">
+                  <Button variant="outline" size="sm">Change Avatar</Button>
+                  <p className="text-xs text-muted-foreground">JPG, GIF or PNG. Max size of 800K</p>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Full Name</Label>
+                  <Input defaultValue="Alex Rivera" />
+                </div>
+                <div className="space-y-2">
+                  <Label>Email Address</Label>
+                  <Input defaultValue="alex.rivera@pipestream.io" disabled />
+                </div>
+                <div className="space-y-2">
+                  <Label>Role</Label>
+                  <Input defaultValue="Head of Sales" />
+                </div>
+                <div className="space-y-2">
+                  <Label>Timezone</Label>
+                  <Input defaultValue="PST (UTC-8)" />
+                </div>
+              </div>
+              <div className="pt-4 flex justify-end">
+                <Button className="bg-primary"><Save className="h-4 w-4 mr-2" /> Save Changes</Button>
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="shadow-soft">
             <CardHeader>
               <CardTitle>Sales Channels</CardTitle>
               <CardDescription>
@@ -61,28 +102,52 @@ export function SettingsPage() {
               </div>
             </CardContent>
           </Card>
-          <Card>
-            <CardHeader>
-              <CardTitle>AI Preferences</CardTitle>
-              <CardDescription>Control how the AI Assistant analyzes your data.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="space-y-0.5">
-                  <Label>Automatic Insights</Label>
-                  <p className="text-xs text-muted-foreground">Generate pipeline summaries every morning.</p>
+          <div className="grid md:grid-cols-2 gap-6">
+            <Card className="shadow-soft">
+              <CardHeader>
+                <div className="flex items-center gap-2">
+                  <Bell className="h-5 w-5 text-blue-500" />
+                  <CardTitle>Notifications</CardTitle>
                 </div>
-                <Switch defaultChecked />
-              </div>
-              <div className="flex items-center justify-between">
-                <div className="space-y-0.5">
-                  <Label>Deal Risk Detection</Label>
-                  <p className="text-xs text-muted-foreground">Flag deals with no activity for 7+ days.</p>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <Label className="cursor-pointer">Daily Summary Email</Label>
+                  <Switch defaultChecked />
                 </div>
-                <Switch defaultChecked />
-              </div>
-            </CardContent>
-          </Card>
+                <div className="flex items-center justify-between">
+                  <Label className="cursor-pointer">Slack Alerts on Wins</Label>
+                  <Switch defaultChecked />
+                </div>
+                <div className="flex items-center justify-between">
+                  <Label className="cursor-pointer">Activity Reminders</Label>
+                  <Switch defaultChecked />
+                </div>
+              </CardContent>
+            </Card>
+            <Card className="shadow-soft">
+              <CardHeader>
+                <div className="flex items-center gap-2">
+                  <Globe className="h-5 w-5 text-green-500" />
+                  <CardTitle>System</CardTitle>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <Label>Base Currency</Label>
+                  <Badge variant="outline">USD ($)</Badge>
+                </div>
+                <div className="flex items-center justify-between">
+                  <Label>Language</Label>
+                  <Badge variant="outline">English (US)</Badge>
+                </div>
+                <div className="flex items-center justify-between">
+                  <Label>Auto-Risk Detection</Label>
+                  <Switch defaultChecked />
+                </div>
+              </CardContent>
+            </Card>
+          </div>
         </section>
       </div>
     </AppLayout>

@@ -22,23 +22,24 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useStore } from '@/lib/store';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api-client';
 import { Loader2 } from 'lucide-react';
 import { type Resolver } from 'react-hook-form';
-import type { Deal } from '@shared/types';
+import type { Deal, Organization, Contact } from '@shared/types';
+import { toast } from 'sonner';
 const dealSchema = z.object({
   title: z.string().min(3, "Title must be at least 3 characters"),
-  value: z.string().transform(val => Number(val)).pipe(z.number().min(0, 'Value must be >= 0')).refine(num => !isNaN(num), 'Invalid number'),
-  company: z.string().min(2, "Company is required"),
+  value: z.string().transform(val => Number(val)).pipe(z.number().min(0, 'Value must be >= 0')),
+  orgId: z.string().min(1, "Organization is required"),
+  contactId: z.string().optional(),
   stageId: z.string().min(1, "Stage is required"),
 });
-type DealFormValues = z.infer<typeof dealSchema>;
-
 type FormData = {
   title: string;
   value: string;
-  company: string;
+  orgId: string;
+  contactId: string;
   stageId: string;
 };
 interface AddDealDialogProps {
@@ -48,17 +49,29 @@ interface AddDealDialogProps {
 export function AddDealDialog({ open, onOpenChange }: AddDealDialogProps) {
   const queryClient = useQueryClient();
   const columns = useStore((s) => s.columns);
+  const addDealAction = useStore((s) => s.addDeal);
+  const { data: orgsData } = useQuery({
+    queryKey: ['organizations'],
+    queryFn: () => api<{ items: Organization[] }>('/api/organizations'),
+  });
+  const { data: contactsData } = useQuery({
+    queryKey: ['contacts'],
+    queryFn: () => api<{ items: Contact[] }>('/api/contacts'),
+  });
+  const organizations = orgsData?.items ?? [];
+  const contacts = contactsData?.items ?? [];
   const form = useForm<FormData>({
     resolver: zodResolver(dealSchema) as unknown as Resolver<FormData, any>,
     defaultValues: {
       title: "",
       value: "0",
-      company: "",
+      orgId: "",
+      contactId: "",
       stageId: "lead-in",
     },
   });
   const mutation = useMutation({
-    mutationFn: (values: DealFormValues) => api<Deal>('/api/deals', {
+    mutationFn: (values: any) => api<Deal>('/api/deals', {
       method: 'POST',
       body: JSON.stringify({
         ...values,
@@ -67,24 +80,24 @@ export function AddDealDialog({ open, onOpenChange }: AddDealDialogProps) {
     }),
     onSuccess: (newDeal: Deal) => {
       queryClient.invalidateQueries({ queryKey: ['deals'] });
-      useStore.getState().addDeal(newDeal);
+      addDealAction(newDeal);
       form.reset();
       onOpenChange(false);
+      toast.success("Deal created successfully");
     }
   });
   const onSubmit = (data: FormData) => {
-    const values: DealFormValues = {
+    mutation.mutate({
       ...data,
-      value: Number(data.value)
-    };
-    mutation.mutate(values);
+      value: Number(data.value),
+    });
   };
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
           <DialogTitle>Add New Deal</DialogTitle>
-          <DialogDescription>Add details for the new sales deal opportunity.</DialogDescription>
+          <DialogDescription>Link your deal to organizations and contacts for better tracking.</DialogDescription>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
@@ -121,7 +134,7 @@ export function AddDealDialog({ open, onOpenChange }: AddDealDialogProps) {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Stage</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value ?? ""}>
+                    <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Select stage" />
@@ -140,13 +153,44 @@ export function AddDealDialog({ open, onOpenChange }: AddDealDialogProps) {
             </div>
             <FormField
               control={form.control}
-              name="company"
+              name="orgId"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Organization</FormLabel>
-                  <FormControl>
-                    <Input placeholder="e.g. Acme Corp" {...field} />
-                  </FormControl>
+                  <Select onValueChange={field.onChange} value={field.value}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select organization" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {organizations.map((org) => (
+                        <SelectItem key={org.id} value={org.id}>{org.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="contactId"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Contact Person (Optional)</FormLabel>
+                  <Select onValueChange={field.onChange} value={field.value}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select contact" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {contacts.map((contact) => (
+                        <SelectItem key={contact.id} value={contact.id}>{contact.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                   <FormMessage />
                 </FormItem>
               )}
